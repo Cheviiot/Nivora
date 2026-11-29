@@ -472,20 +472,22 @@ latest_telegram() {
 
 latest_openbot() {
     local page=1 releases release_count versions
-    local repository='Cheviiot/Nivora'
-    local asset='openbot-desktop-amd64.deb'
+    local repository='nightly-labs/openbot'
     local -a candidates=()
 
     while :; do
         releases="$(github_json "https://api.github.com/repos/${repository}/releases?per_page=100&page=${page}")" || return
         release_count="$(jq -er 'if type == "array" then length else error("invalid release response") end' <<<"$releases")" || return
-        versions="$(jq -r --arg asset "$asset" '
+        versions="$(jq -r '
             .[]
             | select(.draft == false and .prerelease == false)
-            | select(any(.assets[]; .name == $asset and .state == "uploaded" and .size > 0))
-            | .tag_name
-            | select(test("^openbot-desktop-v[0-9]+\\.[0-9]+\\.[0-9]+$"))
-            | ltrimstr("openbot-desktop-v")
+            | select(.tag_name | test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))
+            | (.tag_name | ltrimstr("v")) as $version
+            | .assets as $assets
+            | select(all("x86_64", "arm64"; . as $arch |
+                any($assets[];
+                    .name == "OpenBot-\($version)-\($arch).AppImage" and .state == "uploaded" and .size > 0)))
+            | $version
         ' <<<"$releases")" || return
         [[ -z "$versions" ]] || candidates+=("$versions")
         [[ "$release_count" -eq 100 ]] || break
@@ -493,7 +495,7 @@ latest_openbot() {
     done
 
     if [[ "${#candidates[@]}" -eq 0 ]]; then
-        echo "package_updates: no published OpenBot Desktop build for amd64 in ${repository}" >&2
+        echo "package_updates: no stable OpenBot release with both Linux AppImages in ${repository}" >&2
         return 1
     fi
     printf '%s\n' "${candidates[@]}" | sort -V | tail -1

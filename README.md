@@ -75,13 +75,13 @@
   <tr>
     <td colspan="2" valign="top">
       <!-- package-card:openbot -->
-      <p><a href="openbot/README.md"><img src="openbot/ai.copilotkit.openbot.desktop.png" width="64" height="64" align="right" alt="OpenBot Desktop"></a></p>
-      <h3><a href="openbot/README.md">OpenBot Desktop</a></h3>
-      <p>Настольное приложение для работы с ИИ-агентами. Назначайте задачи и ведите переписку с агентами, у каждого из которых своё рабочее окружение.</p>
+      <p><a href="openbot/README.md"><img src="openbot/app.openbot.desktop.png" width="64" height="64" align="right" alt="OpenBot"></a></p>
+      <h3><a href="openbot/README.md">OpenBot</a></h3>
+      <p>Настольная рабочая среда для ИИ-агентов с отдельными окружениями, историей переписки и очередями задач.</p>
       <!-- package-meta:openbot -->
-      <p><sub>Версия <code>1.2.2</code> · <code>amd64</code></sub></p>
+      <p><sub>Версия <code>0.81.2</code> · <code>amd64</code> <code>arm64</code></sub></p>
       <!-- /package-meta:openbot -->
-      <p><a href="openbot/README.md#установка"><strong>Установить →</strong></a> &nbsp;·&nbsp; <a href="https://github.com/CopilotKit/OpenBot">Сайт</a></p>
+      <p><a href="openbot/README.md#установка"><strong>Установить →</strong></a> &nbsp;·&nbsp; <a href="https://github.com/nightly-labs/openbot">Сайт</a></p>
     </td>
   </tr>
 </table>

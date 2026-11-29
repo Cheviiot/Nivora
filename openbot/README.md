@@ -1,19 +1,21 @@
-# OpenBot Desktop
+# OpenBot
 
-Настольное приложение для работы с ИИ-агентами. Пакет Nivora перепаковывает готовый Linux DEB из CI проекта OpenBot. Исполняемый файл, пункт меню и значки взяты из DEB.
+Настольная рабочая среда для ИИ-агентов. У каждого агента своё рабочее окружение, история переписки и очередь задач. OpenBot поддерживает Codex, Claude Code и провайдеров с протоколом ACP.
 
-ALT Linux p11 · x86_64
+ALT Linux p11 · x86_64 и aarch64
 
 ## Установка
 
-**Лицензия** клиента — [MIT](https://github.com/CopilotKit/OpenBot/blob/v1.2.2/LICENSE).
+**Лицензия** клиента — [PolyForm Noncommercial 1.0.0](https://github.com/nightly-labs/openbot/blob/v0.81.2/LICENSE).
 
 ```bash
 sudo stplr install nivora/openbot
 ```
 
-Откройте **OpenBot** из меню приложений или выполните `openbot`. Чтобы подключиться к своему серверу OpenBot, выберите **Connect to it**.
+Откройте **OpenBot** из меню приложений или выполните `openbot`.
+
+Если установлен прежний пакет `nivora/openbot` версии `1.2.2`, обычное обновление через `sudo stplr upgrade` заменит его на OpenBot от Nightly Labs.
 
 ## Источник пакета
 
-Версия рецепта соответствует полю `releaseVersion` производителя. Для тега `v1.2.2` upstream CI выпустил Linux DEB с внутренним номером `1.2.3-internal.1698.gbf3c31dacafc`. Этот номер показывает само приложение. У артефактов Actions ограничен срок хранения, поэтому Nivora хранит копию исходного DEB с проверкой SHA-256. [Сборка upstream](https://github.com/CopilotKit/OpenBot/actions/runs/46101544520) · [Копия DEB](https://github.com/Cheviiot/Nivora/releases/tag/openbot-desktop-v1.2.2)
+Nivora перепаковывает официальные Linux AppImage для x86_64 и aarch64 с проверкой SHA-256. [Релизы OpenBot](https://github.com/nightly-labs/openbot/releases)

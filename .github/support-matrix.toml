@@ -123,10 +123,11 @@ support = [
 
 [[packages]]
 id = "openbot"
-architectures = ["amd64"]
+architectures = ["amd64", "arm64"]
 smoke_path = "/usr/bin/openbot"
 support = [
   { targets = ["alt-p11"], architectures = ["amd64"], tier = "verified", caveats = ["graphical-session-not-gated", "external-service"] },
+  { targets = ["alt-p11"], architectures = ["arm64"], tier = "partial", caveats = ["arm64-not-gated", "graphical-session-not-gated", "external-service"] },
 ]
 
 [[packages]]

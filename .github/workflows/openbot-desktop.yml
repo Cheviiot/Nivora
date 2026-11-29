@@ -22,6 +22,7 @@ jobs:
       tag: ${{ steps.release.outputs.tag }}
       commit: ${{ steps.release.outputs.commit }}
       images_sha256: ${{ steps.release.outputs.images_sha256 }}
+      cli_archive_sha256: ${{ steps.release.outputs.cli_archive_sha256 }}
     steps:
       - id: release
         name: Проверить тег, исходный коммит и манифест образов
@@ -51,11 +52,14 @@ jobs:
           commit="$(gh api "repos/${upstream}/commits/${tag}" --jq .sha)"
           [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
           images_digest="$(jq -er '.assets[] | select(.name == "container-images.json") | .digest' <<< "$release")"
+          cli_digest="$(jq -er '.assets[] | select(.name == "OpenBot-darwin-x86_64.app.tar.gz") | .digest' <<< "$release")"
           [[ "$images_digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          [[ "$cli_digest" =~ ^sha256:[0-9a-f]{64}$ ]]
           {
             printf 'tag=%s\n' "$tag"
             printf 'commit=%s\n' "$commit"
             printf 'images_sha256=%s\n' "${images_digest#sha256:}"
+            printf 'cli_archive_sha256=%s\n' "${cli_digest#sha256:}"
           } >> "$GITHUB_OUTPUT"
 
   build:
@@ -64,6 +68,8 @@ jobs:
     if: needs.detect.outputs.tag != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    permissions:
+      contents: read
     container:
       image: registry.altlinux.org/p11/base@sha256:8024e8175572804b1b6bcfde76d464d7e12bbd09583af067e8b1386ff6b123e9
     defaults:
@@ -73,17 +79,26 @@ jobs:
       UPSTREAM_TAG: ${{ needs.detect.outputs.tag }}
       UPSTREAM_SHA: ${{ needs.detect.outputs.commit }}
       IMAGES_SHA256: ${{ needs.detect.outputs.images_sha256 }}
+      CLI_ARCHIVE_SHA256: ${{ needs.detect.outputs.cli_archive_sha256 }}
       OPENBOT_DISTRIBUTION_ID: CopilotKit/OpenBot
       OPENBOT_RELEASE_REPOSITORY: CopilotKit/OpenBot
       OPENBOT_RELEASE_CHANNEL: stable
       CARGO_BUILD_JOBS: 2
     steps:
+      - name: Получить скрипт настройки зеркал ALT
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          path: nivora
+          persist-credentials: false
+
       - name: Установить инструменты сборки и проверки
         run: |
           set -euo pipefail
-          apt-get -o Acquire::Retries=3 update
-          apt-get -y -o Acquire::Retries=3 install \
-            ca-certificates curl git unzip tar gzip coreutils gcc gcc-c++ pkg-config \
+          apt_helper="$GITHUB_WORKSPACE/nivora/.github/tools/lib/alt_apt_network.sh"
+          bash "$apt_helper" update
+          bash "$apt_helper" run dist-upgrade -y
+          NIVORA_ALT_APT_COMMAND_TIMEOUT_SECONDS=900 bash "$apt_helper" run install -y \
+            ca-certificates curl git unzip tar gzip xz jq coreutils gcc gcc-c++ pkg-config \
             node rust rust-cargo libwebkit2gtk4.1-devel libgtk+3-devel \
             libayatana-appindicator3-devel librsvg-devel \
             dbus util-linux polkit procps lsof xorg-xvfb xvfb-run xauth \
@@ -108,6 +123,37 @@ jobs:
             "https://github.com/CopilotKit/OpenBot/releases/download/$UPSTREAM_TAG/container-images.json"
           printf '%s  %s\n' "$IMAGES_SHA256" "$RUNNER_TEMP/container-images.json" | sha256sum --check
 
+      - name: Подготовить Node.js и контрольную сумму CLI Intelligence
+        run: |
+          set -euo pipefail
+          cli_bundle="$GITHUB_WORKSPACE/upstream/desktop/src-tauri/cli-bundle"
+          cli_archive="$RUNNER_TEMP/openbot-macos.tar.gz"
+          cli_entry=OpenBot.app/Contents/Resources/cli-bundle/cli/index.js
+          mkdir -p "$cli_bundle/cli" "$cli_bundle/runtime"
+          curl -fsSL --retry 3 -o "$cli_archive" \
+            "https://github.com/CopilotKit/OpenBot/releases/download/$UPSTREAM_TAG/OpenBot-darwin-x86_64.app.tar.gz"
+          printf '%s  %s\n' "$CLI_ARCHIVE_SHA256" "$cli_archive" | sha256sum --check
+          tar -xOzf "$cli_archive" "$cli_entry" > "$cli_bundle/cli/index.js"
+          test -s "$cli_bundle/cli/index.js"
+
+          node_version="$(jq -er .node.version upstream/desktop/intelligence-cli.json)"
+          [[ "$node_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          node_dir="node-v$node_version-linux-x64"
+          node_dist="https://nodejs.org/dist/v$node_version"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/node-shasums.txt" "$node_dist/SHASUMS256.txt"
+          node_digest="$(awk -v file="$node_dir.tar.xz" '$2 == file { print $1 }' "$RUNNER_TEMP/node-shasums.txt")"
+          [[ "$node_digest" =~ ^[0-9a-f]{64}$ ]]
+          if [[ "$node_version" == 26.13.0 ]]; then
+            test "$node_digest" = d28a96af6c38596f6d9d97c0ee531c13d238d757742387d1928de822d959e997
+          fi
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/node.tar.xz" "$node_dist/$node_dir.tar.xz"
+          printf '%s  %s\n' "$node_digest" "$RUNNER_TEMP/node.tar.xz" | sha256sum --check
+          tar -xOJf "$RUNNER_TEMP/node.tar.xz" "$node_dir/bin/node" > "$cli_bundle/runtime/node"
+          tar -xOJf "$RUNNER_TEMP/node.tar.xz" "$node_dir/LICENSE" > "$RUNNER_TEMP/NODE-LICENSE"
+          chmod 755 "$cli_bundle/runtime/node"
+          test "$("$cli_bundle/runtime/node" --version)" = "v$node_version"
+          test -s "$RUNNER_TEMP/NODE-LICENSE"
+
       - name: Собрать production-приложение Tauri
         working-directory: upstream/desktop
         run: |
@@ -119,7 +165,7 @@ jobs:
           bun run typecheck
           bun scripts/desktop-version.ts release
           export OPENBOT_PINNED_DEPLOYMENT="$RUNNER_TEMP/container-images.json"
-          # Linux следует upstream: CLI Intelligence не входит в поставку.
+          export OPENBOT_BUNDLED_CLI=1
           bun run tauri build --no-bundle \
             --config src-tauri/tauri.build-version.conf.json -- --locked
           test -x src-tauri/target/release/openbot-desktop
@@ -131,9 +177,17 @@ jobs:
           set -euo pipefail
           profile="$(mktemp -d "$RUNNER_TEMP/openbot-smoke.XXXXXX")"
           install -m755 upstream/desktop/src-tauri/target/release/openbot-desktop "$profile/"
-          install -dm700 "$profile/run"
+          install -dm700 "$profile/run" "$profile/cli-bundle/runtime"
+          install -m755 upstream/desktop/src-tauri/cli-bundle/runtime/node "$profile/cli-bundle/runtime/"
+          tar -xzf "$RUNNER_TEMP/openbot-macos.tar.gz" -C "$profile/cli-bundle" \
+            --no-same-owner --strip-components=4 OpenBot.app/Contents/Resources/cli-bundle/cli
+          cmp upstream/desktop/src-tauri/cli-bundle/cli/index.js "$profile/cli-bundle/cli/index.js"
           chown -R nobody: "$profile"
           mkdir -p smoke
+          runuser -u nobody -- env HOME="$profile" timeout 60s \
+            "$profile/cli-bundle/runtime/node" "$profile/cli-bundle/cli/index.js" --version \
+            | tee smoke/cli-version.log
+          test -s smoke/cli-version.log
           if ! runuser -u nobody -- env \
             HOME="$profile" XDG_CONFIG_HOME="$profile/config" \
             XDG_CACHE_HOME="$profile/cache" XDG_DATA_HOME="$profile/data" \
@@ -181,17 +235,20 @@ jobs:
           path: smoke/
           if-no-files-found: error
 
-      - name: Упаковать бинарник и лицензию
+      - name: Упаковать Desktop, Node.js и лицензии
         run: |
           set -euo pipefail
           staging="$(mktemp -d "$RUNNER_TEMP/openbot-payload.XXXXXX")"
           install -m755 upstream/desktop/src-tauri/target/release/openbot-desktop "$staging/"
           install -m644 upstream/LICENSE "$staging/"
+          install -m755 upstream/desktop/src-tauri/cli-bundle/runtime/node "$staging/"
+          install -m644 "$RUNNER_TEMP/NODE-LICENSE" "$staging/"
           source_epoch="$(git -C upstream show -s --format=%ct HEAD)"
           tar -C "$staging" --owner=0 --group=0 --numeric-owner \
-            --mtime="@$source_epoch" -cf - openbot-desktop LICENSE \
+            --mtime="@$source_epoch" -cf - openbot-desktop LICENSE node NODE-LICENSE \
             | gzip -n > openbot-desktop-linux-amd64.tar.gz
-          tar -tzf openbot-desktop-linux-amd64.tar.gz
+          test "$(tar -tzf openbot-desktop-linux-amd64.tar.gz)" = \
+            "$(printf '%s\n' openbot-desktop LICENSE node NODE-LICENSE)"
 
       - name: Передать архив на публикацию
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

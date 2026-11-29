@@ -18,6 +18,12 @@ base_image="$(nivora_alt_branch_image "$branch")"
 readonly rpm_image="nivora-lifecycle-${branch}:$$"
 readonly cache_volume="nivora-lifecycle-${branch}-cache-$$"
 
+readonly -a openbot_legacy_paths=(
+    /usr/bin/openbot-desktop
+    /usr/share/applications/OpenBot.desktop
+    /usr/share/icons/hicolor/128x128/apps/openbot-desktop.png
+    /usr/share/metainfo/ai.copilotkit.openbot.desktop.metainfo.xml
+)
 # package | command | persistent state marker | desktop/unit | icon | sandbox
 readonly -a lifecycle_package_catalog=(
     'anidesk|/usr/bin/anidesk|/home/nivora-test/.config/anidesk/nivora-lifecycle-state|/usr/share/applications/anidesk.desktop|/usr/share/icons/hicolor/256x256/apps/anidesk.png|/usr/lib/anidesk/chrome-sandbox'
@@ -28,7 +34,7 @@ readonly -a lifecycle_package_catalog=(
     'gnome-software-plugin-stplr|/usr/libexec/gnome-software-plugin-stplr/stplr-install|/home/nivora-test/.cache/gnome-software/nivora-lifecycle-state|-|-|-'
     'happ|/usr/bin/happ|/home/nivora-test/.config/happ/nivora-lifecycle-state|/usr/share/applications/Happ.desktop|/usr/lib/systemd/system/happd.service|-'
     'netbird|/usr/bin/netbird|/var/lib/netbird/nivora-lifecycle-state|/usr/lib/systemd/system/netbird.service|-|-'
-    'openbot|/usr/bin/openbot|/home/nivora-test/.local/share/ai.copilotkit.openbot.desktop/nivora-lifecycle-state|/usr/share/applications/OpenBot.desktop|/usr/share/icons/hicolor/128x128/apps/openbot-desktop.png|-'
+    'openbot|/usr/bin/openbot|/home/nivora-test/.local/share/ai.copilotkit.openbot.desktop/nivora-lifecycle-state|/usr/share/applications/openbot.desktop|/usr/share/icons/hicolor/512x512/apps/openbot.png|-'
     'opencode|/usr/bin/opencode-desktop|/home/nivora-test/.config/opencode/nivora-lifecycle-state|/usr/share/applications/ai.opencode.desktop.desktop|/usr/share/icons/hicolor/128x128/apps/ai.opencode.png|/opt/OpenCode/chrome-sandbox'
     'parsec|/usr/bin/parsecd|/home/nivora-test/.parsec/nivora-lifecycle-state|/usr/share/applications/parsecd.desktop|/usr/share/icons/hicolor/256x256/apps/parsecd.png|-'
     'pineconemc|/usr/bin/pineconemc|/home/nivora-test/.config/pineconemc/nivora-lifecycle-state|/usr/share/applications/io.github.elyprismlauncher.ElyPrismLauncher.desktop|/usr/share/icons/hicolor/scalable/apps/io.github.elyprismlauncher.ElyPrismLauncher.svg|-'
@@ -154,11 +160,19 @@ build_previous_rpm() {
     local current_release="$5"
     local topdir="${work_dir}/previous-rpmbuild/${package}"
     local spec="${topdir}/SPECS/previous.spec"
-    local built
+    local built path
     # RPM treats '-' and '.' as equivalent separators, while rpmbuild rejects
     # '-' in a Version field.  Normalising it keeps versions such as AniDesk's
     # 0.0.1-beta.7 valid and the trailing '~' orders the fixture before current.
+    local previous_epoch="$current_epoch"
     local previous_version="${current_version//-/.}~nivora.previous"
+    local previous_release="$current_release"
+    if [[ "$package" == openbot ]]; then
+        # Exercise the migration from the previously shipped CopilotKit RPM.
+        previous_epoch=0
+        previous_version=1.2.2
+        previous_release=alt1
+    fi
 
     install -d \
         "${topdir}/BUILD" \
@@ -170,9 +184,9 @@ build_previous_rpm() {
         "${topdir}/TMP"
     printf '%s\n' \
         "Name: ${system_name}" \
-        "Epoch: ${current_epoch}" \
+        "Epoch: ${previous_epoch}" \
         "Version: ${previous_version}" \
-        "Release: ${current_release}" \
+        "Release: ${previous_release}" \
         'Summary: Previous Nivora package fixture for lifecycle tests' \
         'Group: System/Configuration/Packaging' \
         'License: MIT' \
@@ -205,6 +219,11 @@ mkdir -p %{buildroot}/etc/default
 printf 'PORT="41641"\nFLAGS=""\n' >%{buildroot}/etc/default/tailscaled
 EOF
     fi
+    if [[ "$package" == openbot ]]; then
+        for path in "${openbot_legacy_paths[@]}"; do
+            printf 'mkdir -p %%{buildroot}%s\ntouch %%{buildroot}%s\n' "${path%/*}" "$path" >>"$spec"
+        done
+    fi
     printf '%s\n' '%files' "/usr/share/nivora-lifecycle-previous/${package}" >>"$spec"
     if [[ "$package" == antigravity ]]; then
         printf '%s\n' \
@@ -213,6 +232,9 @@ EOF
     fi
     if [[ "$package" == tailscale ]]; then
         printf '%s\n' '/etc/default/tailscaled' >>"$spec"
+    fi
+    if [[ "$package" == openbot ]]; then
+        printf '%s\n' "${openbot_legacy_paths[@]}" >>"$spec"
     fi
     if ! rpmbuild \
         --define "_topdir ${topdir}" \
@@ -436,6 +458,17 @@ if [[ "$sandbox_path" != '-' ]]; then
     test -f "$sandbox_path"
     [[ "$(stat -c '%U:%G:%a' "$sandbox_path")" == 'root:root:4755' ]]
 fi
+if [[ "$package" == openbot ]]; then
+    test -x /opt/openbot/openbot
+    test -f /usr/share/metainfo/app.openbot.desktop.metainfo.xml
+    for path in \
+        /usr/bin/openbot-desktop \
+        /usr/share/applications/OpenBot.desktop \
+        /usr/share/icons/hicolor/128x128/apps/openbot-desktop.png \
+        /usr/share/metainfo/ai.copilotkit.openbot.desktop.metainfo.xml; do
+        [[ ! -e "$path" && ! -L "$path" ]]
+    done
+fi
 if [[ "$package" == opencode ]]; then
     runuser -u nivora-test -- /opt/OpenCode/resources/opencode-cli --version >/dev/null
 fi
@@ -557,6 +590,13 @@ if [[ "$package" == tailscale ]]; then
     assert_tailscale_config "$tailscale_config" "${tailscale_config}.rpmsave"
 fi
 ! rpm -q "$system_name"
+if [[ "$package" == openbot ]]; then
+    [[ ! -e "$command_path" && ! -L "$command_path" ]]
+    test ! -e "$expected_a"
+    test ! -e "$expected_b"
+    test ! -e /opt/openbot/openbot
+    test ! -e /usr/share/metainfo/app.openbot.desktop.metainfo.xml
+fi
 if [[ "$package" == gnome-software-plugin-stplr ]]; then
     for path in \
         /usr/libexec/gnome-software-plugin-stplr/stplr-{install,remove,refresh,repo-disable,repo-enable} \

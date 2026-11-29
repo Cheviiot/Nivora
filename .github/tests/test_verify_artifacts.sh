@@ -16,6 +16,7 @@ case "$4" in
 name) echo "${TEST_PACKAGE:-demo}" ;;
 version) echo 1 ;;
 release) echo 1 ;;
+epoch) echo 1 ;;
 architectures) echo amd64 ;;
 *) exit 1 ;;
 esac
@@ -26,7 +27,7 @@ set -euo pipefail
 package="${TEST_PACKAGE:-demo}"
 case "$*" in
 *'--queryformat %{NAME}'*)
-    echo "${package}+stplr-default|0|1|alt1|x86_64"
+    echo "${package}+stplr-default|${TEST_EPOCH:-0}|1|alt1|x86_64"
     [[ "${TEST_IDENTITY_FAILURE:-0}" != 1 ]] || exit 42
     ;;
 *'-qlp'*)
@@ -67,6 +68,11 @@ expect_failure() {
 
 verify
 TEST_BINARY_MODE=120000 verify
+printf 'epoch=1\n' >"$fixture/repo/demo/Staplerfile"
+TEST_EPOCH=1 verify
+expect_failure 'RPM lacks declared epoch'
+grep -Fq 'ожидался demo+stplr-default-1:1-alt1.x86_64' "$fixture/output"
+: >"$fixture/repo/demo/Staplerfile"
 TEST_FILE_OWNER=user expect_failure 'non-root owner'
 grep -Fq 'user:root у /opt/Demo App/resources/app file' "$fixture/output"
 TEST_FILE_GROUP=users expect_failure 'non-root group'

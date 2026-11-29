@@ -56,6 +56,7 @@ for package in "${packages[@]}"; do
     }
 
     artifact="${artifacts[0]}"
+    recipe="$(<"${package}/Staplerfile")"
     package_name="$(stplr-spec get-field --path "${package}/Staplerfile" name)"
     recipe_version="$(stplr-spec get-field --path "${package}/Staplerfile" version)"
     recipe_release="$(stplr-spec get-field --path "${package}/Staplerfile" release)"
@@ -65,7 +66,11 @@ for package in "${packages[@]}"; do
     repository="${NIVORA_EXPECTED_REPOSITORY:-default}"
     release_prefix="${NIVORA_RPM_RELEASE_PREFIX:-alt}"
     expected_name="${package_name}+stplr-${repository}"
-    expected_epoch="${NIVORA_EXPECTED_EPOCH:-0}"
+    recipe_epoch=0
+    if grep -Eq '^[[:space:]]*epoch=' <<<"$recipe"; then
+        recipe_epoch="$(stplr-spec get-field --path "${package}/Staplerfile" epoch)"
+    fi
+    expected_epoch="${NIVORA_EXPECTED_EPOCH:-$recipe_epoch}"
     expected_release="${release_prefix}${recipe_release}"
 
     case "${NIVORA_EXPECTED_ARCH:-$(uname -m)}" in
@@ -106,7 +111,6 @@ for package in "${packages[@]}"; do
         exit 1
     }
 
-    recipe="$(<"${package}/Staplerfile")"
     if grep -Eq '^appstream_app_id=' <<<"$recipe"; then
         python3 "${script_dir}/validate_appstream.py" --rpm "$artifact" "$package"
     fi
@@ -134,6 +138,20 @@ for package in "${packages[@]}"; do
             echo "${package}: files-find-systemd-user не добавил user unit-файл" >&2
             exit 1
         }
+    fi
+
+    if [[ "$package" == openbot ]]; then
+        for required_path in \
+            /usr/bin/openbot \
+            /opt/openbot/openbot \
+            /usr/share/applications/openbot.desktop \
+            /usr/share/metainfo/app.openbot.desktop.metainfo.xml \
+            /usr/share/icons/hicolor/512x512/apps/openbot.png; do
+            contains_path "$required_path" || {
+                echo "${package}: отсутствует компонент OpenBot: ${required_path}" >&2
+                exit 1
+            }
+        done
     fi
 
     if [[ "$package" == 'balena-etcher' ]]; then

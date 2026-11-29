@@ -16,8 +16,8 @@ alt_p11 = "registry.altlinux.org/p11/base@sha256:8024e8175572804b1b6bcfde76d464d
 [expectations]
 package_count = 15
 target_count = 1
-logical_runtime_cells = 24
-declared_supported_runtime_cells = 24
+logical_runtime_cells = 25
+declared_supported_runtime_cells = 25
 verified_runtime_cells = 15
 blocking_ci_build_cells_full_common_change = 15
 advisory_main_build_cells_full_common_change = 15

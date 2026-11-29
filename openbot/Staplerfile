@@ -85,7 +85,7 @@ package() {
 	chmod 755 "${app_dir}/openbot"
 	chmod 4755 "${app_dir}/chrome-sandbox"
 	ln -s /opt/openbot/openbot "${pkgdir}/usr/bin/openbot"
-	install-desktop openbot.desktop
+	install -Dm644 openbot.desktop "${pkgdir}/usr/share/applications/openbot.desktop"
 	install -Dm644 app.openbot.desktop.png "${pkgdir}/usr/share/icons/hicolor/512x512/apps/openbot.png"
 	install -Dm644 app.openbot.desktop.metainfo.xml "${pkgdir}/usr/share/metainfo/app.openbot.desktop.metainfo.xml"
 	install-license LICENSE 'openbot/LICENSE'

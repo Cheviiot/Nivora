@@ -14,7 +14,7 @@
 </p>
 
 <!-- package-count -->
-<p align="center"><strong>13 приложений</strong> &nbsp;·&nbsp; 4 категории</p>
+<p align="center"><strong>14 приложений</strong> &nbsp;·&nbsp; 4 категории</p>
 
 ## Каталог
 
@@ -70,6 +70,18 @@
       <p><sub>Версия <code>2.4.2</code> · <code>amd64</code> <code>arm64</code></sub></p>
       <!-- /package-meta:opencode -->
       <p><a href="opencode/README.md#установка"><strong>Установить →</strong></a> &nbsp;·&nbsp; <a href="https://opencode.ai">Сайт</a></p>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" valign="top">
+      <!-- package-card:openbot -->
+      <p><a href="openbot/README.md"><img src="openbot/ai.copilotkit.openbot.desktop.png" width="64" height="64" align="right" alt="OpenBot Desktop"></a></p>
+      <h3><a href="openbot/README.md">OpenBot Desktop</a></h3>
+      <p>Настольное приложение для работы с ИИ-агентами. Назначайте задачи и ведите переписку с агентами, у каждого из которых своё рабочее окружение.</p>
+      <!-- package-meta:openbot -->
+      <p><sub>Версия <code>1.2.2</code> · <code>amd64</code></sub></p>
+      <!-- /package-meta:openbot -->
+      <p><a href="openbot/README.md#установка"><strong>Установить →</strong></a> &nbsp;·&nbsp; <a href="https://github.com/CopilotKit/OpenBot">Сайт</a></p>
     </td>
   </tr>
 </table>

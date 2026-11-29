@@ -1,0 +1,65 @@
+name='openbot'
+version='1.2.2'
+release=1
+
+summary='Desktop workspace for AI agents'
+summary_ru='Настольное рабочее пространство для ИИ-агентов'
+desc='OpenBot Desktop connects to an OpenBot workspace and brings AI agents, conversations and tools into a native desktop window.'
+desc_ru='OpenBot Desktop подключается к рабочему пространству OpenBot. В окне приложения доступны ИИ-агенты, диалоги и инструменты.'
+group='Development/Tools'
+homepage='https://github.com/CopilotKit/OpenBot'
+maintainer='Cheviiot <Cheviiot@users.noreply.github.com>'
+license=('MIT')
+
+appstream_desktop_id='OpenBot.desktop'
+appstream_app_id='ai.copilotkit.openbot.desktop'
+appstream_name='OpenBot'
+appstream_developer='CopilotKit'
+
+architectures=('amd64')
+compatible_with=('altlinux_p11')
+disable_network=1
+provides=()
+replaces=('openbot')
+conflicts=()
+auto_reqprov_method='dirty'
+auto_req=1
+auto_prov=0
+deps=('libayatana-appindicator3-1' 'libwebkit2gtk4.1' 'polkit' 'procps' 'lsof' 'ca-certificates')
+build_deps=('binutils')
+
+sources=(
+	"https://github.com/Cheviiot/Nivora/releases/download/openbot-desktop-v${version}/openbot-desktop-amd64.deb?~archive=false&~name=openbot.deb"
+	'local:///LICENSE?nivora=openbot'
+	'local:///ai.copilotkit.openbot.desktop.metainfo.xml?nivora=openbot'
+)
+checksums=(
+	'sha256:e730efaa359391e1e0424c1618961987bb07a83af6a281d0a3540c78b29543d7'
+	'sha256:6d35a6bb107ae508da34636387f6208e75a6938e797bc0d5bfa9489d2ca95bad'
+	'sha256:a92740ce1ab6430bca2b1f7106eff8a922d154c4832532a63fb798b7719cb04a'
+)
+scripts=(
+	['postinstall']='postinstall.sh'
+	['postremove']='postremove.sh'
+)
+
+package() {
+	ar x openbot.deb data.tar.gz
+	tar --no-same-owner --no-same-permissions -xzf data.tar.gz
+	install-binary usr/bin/openbot-desktop
+	ln -s openbot-desktop "${pkgdir}/usr/bin/openbot"
+	install -Dm644 usr/share/applications/OpenBot.desktop "${pkgdir}/usr/share/applications/OpenBot.desktop"
+	install -dm755 "${pkgdir}/usr/share/icons"
+	cp -R usr/share/icons/hicolor "${pkgdir}/usr/share/icons/"
+	install -Dm644 ai.copilotkit.openbot.desktop.metainfo.xml "${pkgdir}/usr/share/metainfo/ai.copilotkit.openbot.desktop.metainfo.xml"
+	install-license LICENSE 'openbot/LICENSE'
+}
+
+files() {
+	files-find-binary
+	files-find-desktop
+	files-find-license
+	files-find \
+		"/usr/share/icons/hicolor/*/apps/openbot-desktop.png" \
+		"/usr/share/metainfo/ai.copilotkit.openbot.desktop.metainfo.xml"
+}

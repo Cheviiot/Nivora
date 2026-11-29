@@ -105,6 +105,43 @@ github_latest_release() {
 }
 require_package opencode
 [[ "$(latest_version opencode)" == '2.2.7' ]]
+
+# OpenBot follows prepared Linux builds published by Nivora.
+(
+    github_json() {
+        local asset='{"name":"openbot-desktop-amd64.deb","state":"uploaded","size":12345}'
+        case "$1" in
+        'https://api.github.com/repos/Cheviiot/Nivora/releases?per_page=100&page=1')
+            jq -cn --argjson asset "$asset" '
+                def release($tag): {tag_name: $tag, draft: false, prerelease: false, assets: [$asset]};
+                [
+                    release("openbot-desktop-v1.9.0"),
+                    (release("openbot-desktop-v2.0.0") | .prerelease = true),
+                    (release("openbot-desktop-v3.0.0") | .draft = true),
+                    (release("openbot-desktop-v4.0.0") | .assets = []),
+                    (release("openbot-desktop-v5.0.0") | .assets[0].state = "starter"),
+                    (release("openbot-desktop-v6.0.0") | .assets[0].size = 0),
+                    release("openbot-desktop-v7.0.0-rc.1"),
+                    release("v8.0.0"),
+                    (range(92) | release("unrelated"))
+                ]'
+            ;;
+        'https://api.github.com/repos/Cheviiot/Nivora/releases?per_page=100&page=2')
+            jq -cn --argjson asset "$asset" '
+                [{tag_name:"openbot-desktop-v1.10.0",draft:false,prerelease:false,assets:[$asset]}]'
+            ;;
+        *) return 1 ;;
+        esac
+    }
+    require_package openbot
+    [[ "$(latest_version openbot)" == '1.10.0' ]]
+    github_json() { printf '%s\n' '[]'; }
+    if latest_version openbot >/dev/null 2>&1; then
+        echo 'OpenBot accepted an empty release list' >&2
+        exit 1
+    fi
+)
+
 for removed in kimi-code unsloth casement distroshelf github-desktop; do
     if (require_package "$removed" >/dev/null 2>&1); then
         echo "removed package was accepted: $removed" >&2

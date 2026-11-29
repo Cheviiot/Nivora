@@ -23,5 +23,5 @@ elif command -v kbuildsycoca5 >/dev/null 2>&1; then
 fi
 
 if [[ "${1:-}" == 1 ]]; then
-    printf '%s\n' 'Лицензия OpenBot — PolyForm Noncommercial 1.0.0. Подробности в /usr/share/licenses/openbot/LICENSE' >&2 || :
+    printf '%s\n' 'Лицензия OpenBot — PolyForm-Noncommercial-1.0.0. Подробности в /usr/share/licenses/openbot/LICENSE' >&2 || :
 fi

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=OpenBot
+Comment=Local workspace for AI agents
+Comment[ru]=Локальное рабочее пространство для ИИ-агентов
+Exec=openbot %U
+Icon=openbot
+Terminal=false
+Categories=Development;
+StartupWMClass=openbot
+MimeType=x-scheme-handler/openbot;

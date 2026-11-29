@@ -1,0 +1,232 @@
+name: OpenBot Desktop · ALT p11
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: openbot-desktop-release
+  cancel-in-progress: false
+
+jobs:
+  detect:
+    name: Найти стабильный выпуск OpenBot
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      commit: ${{ steps.release.outputs.commit }}
+      images_sha256: ${{ steps.release.outputs.images_sha256 }}
+    steps:
+      - id: release
+        name: Проверить тег, исходный коммит и манифест образов
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          upstream=CopilotKit/OpenBot
+          asset=openbot-desktop-linux-amd64.tar.gz
+          release="$(gh api "repos/${upstream}/releases/latest")"
+          tag="$(jq -er 'select(.draft == false and .prerelease == false) | .tag_name' <<< "$release")"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          release_tag="openbot-desktop-$tag"
+
+          existing="$(gh release list --repo "$GITHUB_REPOSITORY" \
+            --exclude-drafts --exclude-pre-releases --limit 100 \
+            --json tagName --jq '.[] | .tagName')"
+          if grep -Fxq -- "$release_tag" <<< "$existing"; then
+            assets="$(gh release view "$release_tag" --repo "$GITHUB_REPOSITORY" \
+              --json assets --jq '.assets[] | select(.state == "uploaded" and .size > 0) | .name')"
+            if grep -Fxq -- "$asset" <<< "$assets"; then
+              echo "Выпуск $release_tag уже содержит $asset."
+              exit 0
+            fi
+          fi
+
+          commit="$(gh api "repos/${upstream}/commits/${tag}" --jq .sha)"
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          images_digest="$(jq -er '.assets[] | select(.name == "container-images.json") | .digest' <<< "$release")"
+          [[ "$images_digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          {
+            printf 'tag=%s\n' "$tag"
+            printf 'commit=%s\n' "$commit"
+            printf 'images_sha256=%s\n' "${images_digest#sha256:}"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Собрать и проверить OpenBot Desktop на ALT p11
+    needs: detect
+    if: needs.detect.outputs.tag != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    container:
+      image: registry.altlinux.org/p11/base@sha256:8024e8175572804b1b6bcfde76d464d7e12bbd09583af067e8b1386ff6b123e9
+    defaults:
+      run:
+        shell: bash
+    env:
+      UPSTREAM_TAG: ${{ needs.detect.outputs.tag }}
+      UPSTREAM_SHA: ${{ needs.detect.outputs.commit }}
+      IMAGES_SHA256: ${{ needs.detect.outputs.images_sha256 }}
+      OPENBOT_DISTRIBUTION_ID: CopilotKit/OpenBot
+      OPENBOT_RELEASE_REPOSITORY: CopilotKit/OpenBot
+      OPENBOT_RELEASE_CHANNEL: stable
+      CARGO_BUILD_JOBS: 2
+    steps:
+      - name: Установить инструменты сборки и проверки
+        run: |
+          set -euo pipefail
+          apt-get -o Acquire::Retries=3 update
+          apt-get -y -o Acquire::Retries=3 install \
+            ca-certificates curl git unzip tar gzip coreutils gcc gcc-c++ pkg-config \
+            node rust rust-cargo libwebkit2gtk4.1-devel libgtk+3-devel \
+            libayatana-appindicator3-devel librsvg-devel \
+            dbus util-linux polkit procps lsof xorg-xvfb xvfb-run xauth \
+            xwininfo ImageMagick-tools mesa-dri-drivers fonts-ttf-dejavu
+          bun_url=https://github.com/oven-sh/bun/releases/download/bun-v1.4.3/bun-linux-x64.zip
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/bun.zip" "$bun_url"
+          printf '%s  %s\n' \
+            3e730528d89775f03f87f05c06787c4df4099d0a37f3f252e7b829cb23816e18 \
+            "$RUNNER_TEMP/bun.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/bun.zip" -d "$RUNNER_TEMP"
+          printf '%s\n' "$RUNNER_TEMP/bun-linux-x64" >> "$GITHUB_PATH"
+
+      - name: Получить точный upstream-коммит и манифест образов
+        run: |
+          set -euo pipefail
+          git init upstream
+          git -C upstream fetch --depth=1 \
+            https://github.com/CopilotKit/OpenBot.git "refs/tags/$UPSTREAM_TAG"
+          git -C upstream checkout --detach FETCH_HEAD
+          test "$(git -C upstream rev-parse HEAD)" = "$UPSTREAM_SHA"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/container-images.json" \
+            "https://github.com/CopilotKit/OpenBot/releases/download/$UPSTREAM_TAG/container-images.json"
+          printf '%s  %s\n' "$IMAGES_SHA256" "$RUNNER_TEMP/container-images.json" | sha256sum --check
+
+      - name: Собрать production-приложение Tauri
+        working-directory: upstream/desktop
+        run: |
+          set -euo pipefail
+          test "$(bun --version)" = 1.4.3
+          rustc --version
+          cargo --version
+          bun install --frozen-lockfile
+          bun run typecheck
+          bun scripts/desktop-version.ts release
+          export OPENBOT_PINNED_DEPLOYMENT="$RUNNER_TEMP/container-images.json"
+          # Linux следует upstream: CLI Intelligence не входит в поставку.
+          bun run tauri build --no-bundle \
+            --config src-tauri/tauri.build-version.conf.json -- --locked
+          test -x src-tauri/target/release/openbot-desktop
+          git diff --exit-code -- bun.lock src-tauri/Cargo.lock
+
+      - name: Проверить первый экран под Xvfb
+        id: smoke
+        run: |
+          set -euo pipefail
+          profile="$(mktemp -d "$RUNNER_TEMP/openbot-smoke.XXXXXX")"
+          install -m755 upstream/desktop/src-tauri/target/release/openbot-desktop "$profile/"
+          install -dm700 "$profile/run"
+          chown -R nobody: "$profile"
+          mkdir -p smoke
+          if ! runuser -u nobody -- env \
+            HOME="$profile" XDG_CONFIG_HOME="$profile/config" \
+            XDG_CACHE_HOME="$profile/cache" XDG_DATA_HOME="$profile/data" \
+            XDG_RUNTIME_DIR="$profile/run" GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 \
+            WEBKIT_DISABLE_DMABUF_RENDERER=1 WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1 \
+            xvfb-run -a -s '-screen 0 1280x960x24' dbus-run-session -- \
+            bash -euo pipefail -c '
+              "$1/openbot-desktop" > "$1/startup.log" 2>&1 &
+              app=$!
+              trap "kill $app 2>/dev/null || true; wait $app || true" EXIT
+              for ((attempt=0; attempt<45; attempt++)); do
+                kill -0 "$app"
+                window="$(xwininfo -root -tree | awk '\''/"OpenBot"/ { print $1; exit }'\'')"
+                if [[ -n "$window" ]] && xwininfo -id "$window" | grep -q IsViewable; then
+                  sleep 3
+                  kill -0 "$app"
+                  magick import -window "$window" "$1/startup.png"
+                  colors="$(magick identify -format "%k" "$1/startup.png")"
+                  if ((colors > 8)); then
+                    exit 0
+                  fi
+                fi
+                sleep 1
+              done
+              exit 1
+            ' openbot-smoke "$profile"
+          then
+            if [[ -f "$profile/startup.log" ]]; then
+              cp "$profile/startup.log" smoke/
+              cat smoke/startup.log >&2
+            fi
+            if [[ -f "$profile/startup.png" ]]; then
+              cp "$profile/startup.png" smoke/
+            fi
+            exit 1
+          fi
+          cp "$profile/startup.png" "$profile/startup.log" smoke/
+          test -s smoke/startup.png
+
+      - name: Сохранить снимок первого экрана
+        if: always() && (steps.smoke.outcome == 'success' || steps.smoke.outcome == 'failure')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: openbot-desktop-smoke
+          path: smoke/
+          if-no-files-found: error
+
+      - name: Упаковать бинарник и лицензию
+        run: |
+          set -euo pipefail
+          staging="$(mktemp -d "$RUNNER_TEMP/openbot-payload.XXXXXX")"
+          install -m755 upstream/desktop/src-tauri/target/release/openbot-desktop "$staging/"
+          install -m644 upstream/LICENSE "$staging/"
+          source_epoch="$(git -C upstream show -s --format=%ct HEAD)"
+          tar -C "$staging" --owner=0 --group=0 --numeric-owner \
+            --mtime="@$source_epoch" -cf - openbot-desktop LICENSE \
+            | gzip -n > openbot-desktop-linux-amd64.tar.gz
+          tar -tzf openbot-desktop-linux-amd64.tar.gz
+
+      - name: Передать архив на публикацию
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: openbot-desktop-linux-amd64
+          path: openbot-desktop-linux-amd64.tar.gz
+          if-no-files-found: error
+
+  publish:
+    name: Опубликовать архив Desktop в Nivora
+    needs: [detect, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      UPSTREAM_TAG: ${{ needs.detect.outputs.tag }}
+      UPSTREAM_SHA: ${{ needs.detect.outputs.commit }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: openbot-desktop-linux-amd64
+
+      - name: Создать отдельный выпуск пакета
+        run: |
+          set -euo pipefail
+          tag="openbot-desktop-$UPSTREAM_TAG"
+          asset=openbot-desktop-linux-amd64.tar.gz
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" "$asset" --repo "$GITHUB_REPOSITORY"
+          else
+            printf 'OpenBot Desktop %s для ALT p11 x86_64.\n\nИсходный коммит: https://github.com/CopilotKit/OpenBot/commit/%s\n' \
+              "$UPSTREAM_TAG" "$UPSTREAM_SHA" > "$RUNNER_TEMP/release-notes.md"
+            gh release create "$tag" "$asset" --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" --title "OpenBot Desktop $UPSTREAM_TAG" --latest=false \
+              --notes-file "$RUNNER_TEMP/release-notes.md"
+          fi

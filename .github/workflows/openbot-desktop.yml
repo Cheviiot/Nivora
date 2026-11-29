@@ -101,7 +101,7 @@ jobs:
             ca-certificates curl git unzip tar gzip xz jq coreutils gcc gcc-c++ pkg-config \
             node rust rust-cargo libwebkit2gtk4.1-devel libgtk+3-devel \
             libayatana-appindicator3-devel librsvg-devel \
-            dbus util-linux polkit procps lsof xorg-xvfb xvfb-run xauth \
+            dbus libdbus-devel util-linux polkit procps lsof xorg-xvfb xvfb-run xauth \
             xwininfo ImageMagick-tools mesa-dri-drivers fonts-ttf-dejavu
           bun_url=https://github.com/oven-sh/bun/releases/download/bun-v1.4.3/bun-linux-x64.zip
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/bun.zip" "$bun_url"

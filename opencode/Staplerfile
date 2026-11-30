@@ -1,5 +1,5 @@
 name='opencode'
-version='2.4.2'
+version='2.4.3'
 release=1
 
 summary='Open source desktop AI agent for software development'
@@ -40,7 +40,7 @@ sources=(
 	'local:///ai.opencode.desktop.metainfo.xml?nivora=opencode'
 )
 checksums=(
-	'sha256:c9c7908840a114325bffe2b446280f220fe955d7f74feec0bc71fe1c42945d8a'
+	'sha256:2bca6be7eb9449622ca73d493bbca49c761e5edabb594ca6bd5f28e67c890979'
 	'sha256:625f0f619133f89bbbb2abe37369613dfa1885eba1e50d02170deb62bb42cb6b'
 	'sha256:9eb56d05980830707c8b8222b18eb50c4550d67c5a37effb27936795fb724938'
 	'sha256:9a1bf1901fdaf853430d3015b33dc268f58c7303ddbae2e5aa67e8daedc7e16a'
@@ -53,7 +53,7 @@ sources_arm64=(
 	'local:///ai.opencode.desktop.metainfo.xml?nivora=opencode'
 )
 checksums_arm64=(
-	'sha256:b20427185cc593952aa79cd018ce67d5ee11a6c378b37b50224c35cdaa69f532'
+	'sha256:52869df47c4f0d06660a64a187e7afa6018e1dcbc4ca9c6f97d6873ce4d67050'
 	'sha256:625f0f619133f89bbbb2abe37369613dfa1885eba1e50d02170deb62bb42cb6b'
 	'sha256:9eb56d05980830707c8b8222b18eb50c4550d67c5a37effb27936795fb724938'
 	'sha256:9a1bf1901fdaf853430d3015b33dc268f58c7303ddbae2e5aa67e8daedc7e16a'

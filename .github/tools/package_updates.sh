@@ -7,6 +7,7 @@ readonly -a PACKAGES=(
     balena-etcher
     chatgpt
     claude
+    darling
     gnome-software-plugin-stplr
     happ
     netbird
@@ -452,21 +453,40 @@ upstream_source_published() {
     esac
 }
 
-latest_telegram() {
-    local version probe_status=0
-    # Follow the official release asset used by the recipe. The separate
-    # td.telegram.org mirror can lag behind an already published GitHub release.
-    version="$(github_latest_release telegramdesktop/tdesktop)" || return
-    upstream_source_published \
-        "https://github.com/telegramdesktop/tdesktop/releases/download/v${version}/td-setup-linux-x64-${version}.tar.xz" || probe_status=$?
+published_linux_release() {
+    local package="$1" version="$2" url="$3" probe_status=0
+    upstream_source_published "$url" || probe_status=$?
     case "$probe_status" in
     0) printf '%s\n' "$version" ;;
     1)
-        echo "package_updates: telegram ${version} is tagged upstream but its official Linux release asset is not published yet" >&2
-        current_version telegram
+        echo "package_updates: ${package} ${version} is tagged upstream but its official Linux release asset is not published yet" >&2
+        current_version "$package"
         ;;
     *) return "$probe_status" ;;
     esac
+}
+
+latest_darling() {
+    local release version
+    # GitHub's latest release avoids sorting historical v0.2019.12 above
+    # the current date-based v0.1.YYYYMMDD release series.
+    release="$(github_json 'https://api.github.com/repos/darlinghq/darling/releases/latest')" || return
+    version="$(jq -er '
+        select(.draft == false and .prerelease == false)
+        | .tag_name
+        | select(test("^v[0-9]+[.][0-9]+[.][0-9]{8}$"))
+        | ltrimstr("v")
+    ' <<<"$release")" || return
+    published_linux_release darling "$version" \
+        "https://github.com/darlinghq/darling/releases/download/v${version}/debs_${version##*.}.zip"
+}
+
+latest_telegram() {
+    local version
+    # The separate td.telegram.org mirror can lag behind the official asset.
+    version="$(github_latest_release telegramdesktop/tdesktop)" || return
+    published_linux_release telegram "$version" \
+        "https://github.com/telegramdesktop/tdesktop/releases/download/v${version}/td-setup-linux-x64-${version}.tar.xz"
 }
 
 latest_version() {
@@ -476,6 +496,7 @@ latest_version() {
     balena-etcher) github_latest_release balena-io/etcher ;;
     chatgpt) latest_chatgpt ;;
     claude) latest_claude_desktop ;;
+    darling) latest_darling ;;
     gnome-software-plugin-stplr) "${repo_root}/$1/.stapler/update-run" --latest ;;
     happ) github_latest_release Happ-proxy/happ-desktop ;;
     netbird) github_latest_release netbirdio/netbird ;;

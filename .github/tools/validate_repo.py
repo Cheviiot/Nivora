@@ -21,6 +21,7 @@ EXPECTED_PACKAGES = (
     "balena-etcher",
     "chatgpt",
     "claude",
+    "darling",
     "gnome-software-plugin-stplr",
     "happ",
     "netbird",

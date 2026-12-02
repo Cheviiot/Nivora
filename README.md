@@ -14,7 +14,7 @@
 </p>
 
 <!-- package-count -->
-<p align="center"><strong>13 приложений</strong> &nbsp;·&nbsp; 4 категории</p>
+<p align="center"><strong>14 приложений</strong> &nbsp;·&nbsp; 4 категории</p>
 
 ## Каталог
 
@@ -176,15 +176,25 @@
 
 <table width="100%">
   <tr>
-    <td colspan="2" valign="top">
+    <td width="50%" valign="top">
       <!-- package-card:balena-etcher -->
-      <p><a href="balena-etcher/README.md"><img src="balena-etcher/balena-etcher.png" width="64" height="64" align="right" alt="balenaEtcher"></a></p>
+      <p><a href="balena-etcher/README.md"><img src="balena-etcher/balena-etcher.png" width="64" height="64" alt="balenaEtcher"></a></p>
       <h3><a href="balena-etcher/README.md">balenaEtcher</a></h3>
       <p>Запись образов операционных систем на USB-накопители и SD-карты. Выбор образа, выбор устройства и проверка результата.</p>
       <!-- package-meta:balena-etcher -->
       <p><sub>Версия <code>2.1.9</code> · <code>amd64</code></sub></p>
       <!-- /package-meta:balena-etcher -->
       <p><a href="balena-etcher/README.md#установка"><strong>Установить →</strong></a> &nbsp;·&nbsp; <a href="https://etcher.balena.io/">Сайт</a></p>
+    </td>
+    <td width="50%" valign="top">
+      <!-- package-card:darling -->
+      <p><a href="darling/README.md"><img src=".github/assets/darling.png" width="64" height="64" alt="Darling"></a></p>
+      <h3><a href="darling/README.md">Darling</a></h3>
+      <p>Среда Darwin для запуска консольных программ macOS под Linux.</p>
+      <!-- package-meta:darling -->
+      <p><sub>Версия <code>0.1.20260608</code> · <code>amd64</code></sub></p>
+      <!-- /package-meta:darling -->
+      <p><a href="darling/README.md#установка"><strong>Установить →</strong></a> &nbsp;·&nbsp; <a href="https://www.darlinghq.org/">Сайт</a></p>
     </td>
   </tr>
 </table>

@@ -1,6 +1,6 @@
 name='tailscale'
-version='1.104.7'
-release=5
+version='1.106.3'
+release=1
 
 summary='Private networking with WireGuard encryption'
 summary_ru='Частная сеть между устройствами с шифрованием WireGuard'
@@ -34,7 +34,7 @@ sources=(
 )
 
 checksums=(
-	'sha256:e56693ff74a64f2591b7e819c280635a100aae1ddfb0ef058fcd052b7cd8d16c'
+	'sha256:ac5448a454988d2463aca4676ba90a930d4c810169c1fd691c20c046692435e2'
 	'sha256:fc0e166481e2f97c21dca773ad4bfe673842268935ce1628c14b96af98e70555'
 	'sha256:3c7a7d6d7f09890d5e682901acaeb12bda9542fc6450a709c9dc296a91e726a5'
 )
@@ -46,7 +46,7 @@ sources_arm64=(
 )
 
 checksums_arm64=(
-	'sha256:d6bed2720310b328b861f943d7b4016c5358a9bad60575eb51e8143b79068484'
+	'sha256:d02e91069fcb8cb6031cfc00d406db240905adc2f89d5937bd6a5d402ef4f2cb'
 	'sha256:fc0e166481e2f97c21dca773ad4bfe673842268935ce1628c14b96af98e70555'
 	'sha256:3c7a7d6d7f09890d5e682901acaeb12bda9542fc6450a709c9dc296a91e726a5'
 )

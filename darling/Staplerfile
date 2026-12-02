@@ -42,41 +42,46 @@ checksums=(
 scripts=(['postinstall']='postinstall.sh')
 
 package() {
-	local unpack_dir component archive binary
-	unpack_dir="$(mktemp -d "${srcdir}/darling.XXXXXX")" || return 1
+	# Stapler runs the body of package() at shell top level.
+	package_darling_cli() {
+		local unpack_dir component archive binary
+		local -a debs
+		unpack_dir="$(mktemp -d "${srcdir}/darling.XXXXXX")" || return 1
 
-	# This is the CLI dependency closure published with the Ubuntu 24.04 build.
-	for component in core system cli-gui-common cli-python2-common cli; do
-		unzip -q "${srcdir}/darling.zip" \
-			"debs_*/darling-${component}_*~noble_amd64.deb" -d "$unpack_dir" || return 1
-		set -- "$unpack_dir"/debs_*/darling-"$component"_*~noble_amd64.deb
-		[ "$#" -eq 1 ] && [ -f "$1" ] || return 1
-		archive="$unpack_dir/data.tar.zst"
-		ar p "$1" data.tar.zst > "$archive" || return 1
-		if [ "$component" = core ]; then
+		# This is the CLI dependency closure published with the Ubuntu 24.04 build.
+		for component in core system cli-gui-common cli-python2-common cli; do
+			unzip -q "${srcdir}/darling.zip" \
+				"debs_*/darling-${component}_*~noble_amd64.deb" -d "$unpack_dir" || return 1
+			debs=("$unpack_dir"/debs_*/darling-"$component"_*~noble_amd64.deb)
+			[[ "${#debs[@]}" -eq 1 && -f "${debs[0]}" ]] || return 1
+			archive="$unpack_dir/data.tar.zst"
+			ar p "${debs[0]}" data.tar.zst > "$archive" || return 1
+			if [ "$component" = core ]; then
+				tar --zstd --no-same-owner --no-same-permissions -xf "$archive" -C "$pkgdir" \
+					./usr/bin/darling ./usr/bin/darlingserver ./usr/bin/darling-coredump || return 1
+				tar --zstd -xOf "$archive" ./usr/share/doc/darling-core/copyright \
+					> "$unpack_dir/COPYRIGHT" || return 1
+			fi
+			if [ "$component" = cli-python2-common ]; then
+				# In this release this dependency contains only Debian documentation.
+				continue
+			fi
 			tar --zstd --no-same-owner --no-same-permissions -xf "$archive" -C "$pkgdir" \
-				./usr/bin/darling ./usr/bin/darlingserver ./usr/bin/darling-coredump || return 1
-			tar --zstd -xOf "$archive" ./usr/share/doc/darling-core/copyright \
-				> "$unpack_dir/COPYRIGHT" || return 1
-		fi
-		if [ "$component" = cli-python2-common ]; then
-			# In this release this dependency contains only Debian documentation.
-			continue
-		fi
-		tar --zstd --no-same-owner --no-same-permissions -xf "$archive" -C "$pkgdir" \
-			./usr/libexec/darling || return 1
-	done
+				./usr/libexec/darling || return 1
+		done
 
-	# Only the upstream launcher needs setuid root to create namespaces and mounts.
-	chmod 4755 "${pkgdir}/usr/bin/darling" || return 1
-	for binary in darlingserver darling-coredump; do
-		chmod 0755 "${pkgdir}/usr/bin/$binary" || return 1
-	done
-	test -x "${pkgdir}/usr/libexec/darling/usr/libexec/darling/mldr" || return 1
-	test -x "${pkgdir}/usr/libexec/darling/usr/libexec/darling/mldr32" || return 1
-	test -x "${pkgdir}/usr/libexec/darling/usr/bin/hdiutil" || return 1
-	install-license "$unpack_dir/COPYRIGHT" 'darling/COPYRIGHT'
-	install-license "${srcdir}/LICENSE" 'darling/LICENSE'
+		# Only the upstream launcher needs setuid root to create namespaces and mounts.
+		chmod 4755 "${pkgdir}/usr/bin/darling" || return 1
+		for binary in darlingserver darling-coredump; do
+			chmod 0755 "${pkgdir}/usr/bin/$binary" || return 1
+		done
+		test -x "${pkgdir}/usr/libexec/darling/usr/libexec/darling/mldr" || return 1
+		test -x "${pkgdir}/usr/libexec/darling/usr/libexec/darling/mldr32" || return 1
+		test -x "${pkgdir}/usr/libexec/darling/usr/bin/hdiutil" || return 1
+		install-license "$unpack_dir/COPYRIGHT" 'darling/COPYRIGHT' || return 1
+		install-license "${srcdir}/LICENSE" 'darling/LICENSE'
+	}
+	package_darling_cli
 }
 
 files() {

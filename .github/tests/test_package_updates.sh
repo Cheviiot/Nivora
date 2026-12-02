@@ -105,49 +105,7 @@ github_latest_release() {
 }
 require_package opencode
 [[ "$(latest_version opencode)" == '2.2.7' ]]
-
-# OpenBot requires both official Linux AppImages for the same stable version.
-(
-    github_json() {
-        case "$1" in
-        'https://api.github.com/repos/nightly-labs/openbot/releases?per_page=100&page=1')
-            jq -cn '
-                def release($version):
-                    {tag_name: "v\($version)", draft: false, prerelease: false, assets: [
-                        ("x86_64", "arm64") | {name: "OpenBot-\($version)-\(.).AppImage", state: "uploaded", size: 12345}
-                    ]};
-                [
-                    release("0.9.0"),
-                    (release("1.0.0") | .prerelease = true),
-                    (release("2.0.0") | .draft = true),
-                    (release("3.0.0") | .assets = []),
-                    (release("4.0.0") | .assets[0].state = "starter"),
-                    (release("5.0.0") | .assets[1].size = 0),
-                    release("6.0.0-rc.1"),
-                    (release("7.0.0") | .assets[1].name = "OpenBot-6.0.0-arm64.AppImage"),
-                    (release("8.0.0") | del(.assets[1])),
-                    (range(91) | {tag_name: "unrelated", draft: false, prerelease: false, assets: []})
-                ]'
-            ;;
-        'https://api.github.com/repos/nightly-labs/openbot/releases?per_page=100&page=2')
-            printf '%s\n' '[{"tag_name":"v0.10.0","draft":false,"prerelease":false,"assets":[
-                {"name":"OpenBot-0.10.0-x86_64.AppImage","state":"uploaded","size":12345},
-                {"name":"OpenBot-0.10.0-arm64.AppImage","state":"uploaded","size":12345}
-            ]}]'
-            ;;
-        *) return 1 ;;
-        esac
-    }
-    require_package openbot
-    [[ "$(latest_version openbot)" == '0.10.0' ]]
-    github_json() { printf '%s\n' '[]'; }
-    if latest_version openbot >/dev/null 2>&1; then
-        echo 'OpenBot accepted an empty release list' >&2
-        exit 1
-    fi
-)
-
-for removed in kimi-code unsloth casement distroshelf github-desktop; do
+for removed in openbot kimi-code unsloth casement distroshelf github-desktop; do
     if (require_package "$removed" >/dev/null 2>&1); then
         echo "removed package was accepted: $removed" >&2
         exit 1

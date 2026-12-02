@@ -140,20 +140,6 @@ for package in "${packages[@]}"; do
         }
     fi
 
-    if [[ "$package" == openbot ]]; then
-        for required_path in \
-            /usr/bin/openbot \
-            /opt/openbot/openbot \
-            /usr/share/applications/openbot.desktop \
-            /usr/share/metainfo/app.openbot.desktop.metainfo.xml \
-            /usr/share/icons/hicolor/512x512/apps/openbot.png; do
-            contains_path "$required_path" || {
-                echo "${package}: отсутствует компонент OpenBot: ${required_path}" >&2
-                exit 1
-            }
-        done
-    fi
-
     if [[ "$package" == 'balena-etcher' ]]; then
         for required_path in \
             /usr/bin/balena-etcher \

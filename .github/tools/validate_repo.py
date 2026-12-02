@@ -24,7 +24,6 @@ EXPECTED_PACKAGES = (
     "gnome-software-plugin-stplr",
     "happ",
     "netbird",
-    "openbot",
     "opencode",
     "parsec",
     "pineconemc",

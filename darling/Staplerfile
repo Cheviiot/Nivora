@@ -70,6 +70,10 @@ package() {
 				./usr/libexec/darling || return 1
 		done
 
+		# Stapler treats the literal [ in this man-page alias as a glob.
+		# The original test(1) page remains available.
+		rm -f -- "${pkgdir}/usr/libexec/darling/usr/share/man/man1/[.1" || return 1
+
 		# Only the upstream launcher needs setuid root to create namespaces and mounts.
 		chmod 4755 "${pkgdir}/usr/bin/darling" || return 1
 		for binary in darlingserver darling-coredump; do

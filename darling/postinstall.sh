@@ -13,5 +13,5 @@ fi
 chmod 4755 -- "$launcher"
 
 if [[ "${1:-}" == 1 ]]; then
-    printf '%s\n' 'Лицензия Darling — GPL-3.0-or-later. Условия в /usr/share/licenses/darling/LICENSE' >&2
+    printf '%s\n' 'Лицензии Darling — GPL-3.0-or-later, MIT. Условия в /usr/share/licenses/darling/' >&2
 fi

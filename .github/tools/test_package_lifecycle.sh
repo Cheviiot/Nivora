@@ -432,6 +432,13 @@ if [[ "$sandbox_path" != '-' ]]; then
     [[ "$(stat -c '%U:%G:%a' "$sandbox_path")" == 'root:root:4755' ]]
 fi
 if [[ "$package" == darling ]]; then
+    test -x /usr/bin/darling-desktop
+    test -f /usr/share/nautilus-python/extensions/nivora-darling.py
+    gio mime application/x-apple-diskimage |
+        grep -F 'org.darlinghq.Darling.DiskImageMounter.desktop'
+    gio mime application/x-apple-app-bundle |
+        grep -F 'org.darlinghq.Darling.AppBundle.desktop'
+
     # Keep the overlay upper directory off the container engine's overlay.
     install -d /mnt/darling-test
     mount -t tmpfs -o size=256m tmpfs /mnt/darling-test

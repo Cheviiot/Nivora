@@ -784,7 +784,10 @@ def validate_package(
             )
     elif has_appstream_payload:
         errors.append(f"G2 {package}: metadata payload needs appstream_app_id")
-    elif "/usr/share/applications/" in text or "install-desktop" in text:
+    # Darling validates that its desktop files are hidden MIME handlers when packaging.
+    elif package != "darling" and (
+        "/usr/share/applications/" in text or "install-desktop" in text
+    ):
         errors.append(
             f"G2 {package}: installs a desktop entry but declares no "
             "appstream_app_id"

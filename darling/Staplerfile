@@ -1,15 +1,15 @@
 name='darling'
-version='0.1.20260608'
-release=2
+version='0.1.20261202'
+release=1
 
-summary='Compatibility layer for running macOS command-line programs on Linux'
-summary_ru='Слой совместимости для консольных программ macOS в Linux'
-desc='Darling provides a Darwin environment for compatible macOS command-line programs, including a shell and disk image tools.'
-desc_ru='Darling предоставляет среду Darwin для совместимых консольных программ macOS, включая командную оболочку и инструменты для образов дисков.'
+summary='Compatibility layer for running macOS applications on Linux'
+summary_ru='Слой совместимости для приложений macOS в Linux'
+desc='Darling provides a Darwin environment for compatible macOS applications, a shell and desktop integration for disk images and application bundles.'
+desc_ru='Darling предоставляет среду Darwin для совместимых приложений macOS, командную оболочку и интеграцию образов дисков и пакетов приложений с рабочим столом.'
 group='Development/Tools'
 homepage='https://www.darlinghq.org/'
 maintainer='Lubos Dolezel <lubos@dolezel.info>'
-license=('GPL-3.0-or-later')
+license=('GPL-3.0-or-later' 'MIT')
 
 architectures=('amd64')
 compatible_with=('altlinux_p11')
@@ -24,70 +24,108 @@ auto_reqprov_method='dirty'
 auto_req=0
 auto_prov=0
 deps=(
-	'glibc-core' 'libgcc1' 'libstdc++6'
-	'xdg-user-dirs' 'libfuse' 'fuse'
+	'glibc-core' 'libgcc1' 'libstdc++6' 'libcrypto3'
+	'xdg-user-dirs' 'libfuse' 'fuse' 'python3'
+	'shared-mime-info' 'desktop-file-utils'
+	'libX11' 'libXext' 'libXi' 'libXcursor' 'libXrandr' 'libxkbfile'
+	'libGL' 'libEGL' 'libGLU' 'libfreetype' 'libfontconfig1' 'libcairo'
+	'libjpeg8' 'libtiff6' 'libpng16' 'libgif' 'libpulseaudio' 'libdbus'
 )
-opt_deps=('i586-glibc-core.32bit')
-build_deps=('binutils' 'unzip' 'zstd')
+opt_deps=('i586-glibc-core.32bit' 'nautilus-python')
+build_deps=('binutils' 'gcc' 'make' 'patchelf' 'unzip' 'xz' 'zstd')
 
 sources=(
-	"https://github.com/darlinghq/darling/releases/download/v${version}/debs_${version##*.}.zip?~archive=false&~name=darling.zip"
+	"https://github.com/Cheviiot/Nivora/releases/download/darling-ci-${version}/darling-debs.zip?~archive=false&~name=darling.zip"
+	'https://download.gnome.org/sources/libxml2/2.15/libxml2-2.15.4.tar.xz?~archive=false'
 	'local:///LICENSE?nivora=darling'
+	'local:///nautilus-darling.py'
 )
 checksums=(
-	'sha256:27469ef3932da2e91dd7fb34b70e3628a3e54b7af9fb5480051f44af35eca1fd'
+	'sha256:c88d090e0640d118d282c30b30e8eb44a71ab2fec57a066f2f666b9c1c298e9c'
+	'sha256:98087fd181d9070724f3fbc65c7377db03038eb92bd882374daff44940138821'
 	'sha256:8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903'
+	'sha256:9d9d2243c8cb4602505afb26163fd4f9b12a1296f1e7d9ac339536a5a967fcaa'
 )
 
 scripts=(['postinstall']='postinstall.sh')
 
 package() {
 	# Stapler runs the body of package() at shell top level.
-	package_darling_cli() {
-		local unpack_dir component archive binary
-		local -a debs
+	package_darling() {
+		local unpack_dir component arch deb archive handler libxml
+		local -a components=(
+			core-native core system cli-devenv-gui-common cli-gui-common
+			cli-python2-common cli iokitd iosurface gui cli-devenv-gui-stubs-common gui-stubs
+		)
 		unpack_dir="$(mktemp -d "${srcdir}/darling.XXXXXX")" || return 1
-
-		# This is the CLI dependency closure published with the Ubuntu 24.04 build.
-		for component in core system cli-gui-common cli-python2-common cli; do
-			unzip -q "${srcdir}/darling.zip" \
-				"debs_*/darling-${component}_*~noble_amd64.deb" -d "$unpack_dir" || return 1
-			debs=("$unpack_dir"/debs_*/darling-"$component"_*~noble_amd64.deb)
-			[[ "${#debs[@]}" -eq 1 && -f "${debs[0]}" ]] || return 1
+		for component in "${components[@]}"; do
+			arch=all
+			if [[ "$component" == core-native ]]; then
+				arch=amd64
+			fi
+			deb="darling-${component}_$(printf '%s' "$version" | cut -d. -f1-3)~resolute-1_${arch}.deb"
 			archive="$unpack_dir/data.tar.zst"
-			ar p "${debs[0]}" data.tar.zst > "$archive" || return 1
-			if [ "$component" = core ]; then
-				tar --zstd --no-same-owner --no-same-permissions -xf "$archive" -C "$pkgdir" \
-					./usr/bin/darling ./usr/bin/darlingserver ./usr/bin/darling-coredump || return 1
-				tar --zstd -xOf "$archive" ./usr/share/doc/darling-core/copyright \
-					> "$unpack_dir/COPYRIGHT" || return 1
-			fi
-			if [ "$component" = cli-python2-common ]; then
-				# In this release this dependency contains only Debian documentation.
-				continue
-			fi
+			unzip -q "${srcdir}/darling.zip" "$deb" -d "$unpack_dir" || return 1
+			ar p "$unpack_dir/$deb" data.tar.zst > "$archive" || return 1
+
+			local -a paths
+			case "$component" in
+				core-native)
+					paths=(./usr/bin ./usr/share/mime/packages/org.darlinghq.Darling.xml
+						./usr/share/applications/org.darlinghq.Darling.AppBundle.desktop)
+					;;
+				gui)
+					paths=(./usr/libexec/darling ./usr/share/icons/hicolor
+						./usr/share/mime/packages/org.darlinghq.Darling.DiskImageMounter.xml
+						./usr/share/applications/org.darlinghq.Darling.DiskImageMounter.desktop)
+					;;
+				cli-python2-common) paths=() ;;
+				*) paths=(./usr/libexec/darling) ;;
+			esac
 			tar --zstd --no-same-owner --no-same-permissions -xf "$archive" -C "$pkgdir" \
-				./usr/libexec/darling || return 1
+				"./usr/share/doc/darling-${component}/copyright" "${paths[@]}" || return 1
+			install-license "${pkgdir}/usr/share/doc/darling-${component}/copyright" \
+				"darling/COPYRIGHT.${component}" || return 1
+			rm -r -- "${pkgdir}/usr/share/doc/darling-${component}" || return 1
+			rm -f -- "$unpack_dir/$deb" || return 1
 		done
 
-		# Stapler treats the literal [ in this man-page alias as a glob.
-		# The original test(1) page remains available.
+		# ALT p11 ships libxml2.so.2. Only darlingserver uses the private .16 ABI.
+		tar -xJf "${srcdir}/libxml2-2.15.4.tar.xz" -C "$unpack_dir" || return 1
+		libxml="$unpack_dir/libxml2-2.15.4"
+		(
+			cd "$libxml" &&
+				./configure --prefix=/usr --without-python --without-icu \
+					--without-lzma --without-zlib --disable-static &&
+				nice -n 19 make -j2 libxml2.la
+		) || return 1
+		install -Dm755 "$libxml/.libs/libxml2.so.16.1.4" \
+			"${pkgdir}/usr/libexec/darling-host/libxml2.so.16" || return 1
+		patchelf --set-rpath /usr/libexec/darling-host "${pkgdir}/usr/bin/darlingserver" || return 1
+		install-license "$libxml/Copyright" 'darling/LICENSE.libxml2' || return 1
+
+		# Stapler would interpret the literal [ in this alias as a glob.
 		rm -f -- "${pkgdir}/usr/libexec/darling/usr/share/man/man1/[.1" || return 1
-
-		for binary in darling darlingserver darling-coredump; do
-			chmod 0755 "${pkgdir}/usr/bin/$binary" || return 1
+		chmod 0755 "${pkgdir}/usr/bin/darling" || return 1
+		for handler in "${pkgdir}"/usr/share/applications/*.desktop; do
+			grep -Fxq 'NoDisplay=true' "$handler" || return 1
+			grep -Eq '^MimeType=[^;]+' "$handler" || return 1
 		done
-		test -x "${pkgdir}/usr/libexec/darling/usr/libexec/darling/mldr" || return 1
-		test -x "${pkgdir}/usr/libexec/darling/usr/libexec/darling/mldr32" || return 1
 		test -x "${pkgdir}/usr/libexec/darling/usr/bin/hdiutil" || return 1
-		install-license "$unpack_dir/COPYRIGHT" 'darling/COPYRIGHT' || return 1
+		install -Dm644 "${srcdir}/nautilus-darling.py" \
+			"${pkgdir}/usr/share/nautilus-python/extensions/nivora-darling.py" || return 1
 		install-license "${srcdir}/LICENSE" 'darling/LICENSE'
 	}
-	package_darling_cli
+	package_darling
 }
 
 files() {
 	files-find-binary
+	files-find-desktop
 	files-find-license
 	files-find '/usr/libexec/darling' '/usr/libexec/darling/**/*'
+	files-find '/usr/libexec/darling-host' '/usr/libexec/darling-host/libxml2.so.16'
+	files-find '/usr/share/mime/packages/org.darlinghq.Darling*.xml'
+	files-find '/usr/share/icons/hicolor/*/apps/org.darlinghq.Darling.DiskImageMounter.png'
+	files-find '/usr/share/nautilus-python/extensions/nivora-darling.py'
 }

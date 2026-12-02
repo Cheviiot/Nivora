@@ -190,9 +190,9 @@
       <!-- package-card:darling -->
       <p><a href="darling/README.md"><img src=".github/assets/darling.png" width="64" height="64" alt="Darling"></a></p>
       <h3><a href="darling/README.md">Darling</a></h3>
-      <p>Среда Darwin для запуска консольных программ macOS под Linux.</p>
+      <p>Запуск совместимых приложений macOS и открытие образов DMG в Linux.</p>
       <!-- package-meta:darling -->
-      <p><sub>Версия <code>0.1.20260608</code> · <code>amd64</code></sub></p>
+      <p><sub>Версия <code>0.1.20261202</code> · <code>amd64</code></sub></p>
       <!-- /package-meta:darling -->
       <p><a href="darling/README.md#установка"><strong>Установить →</strong></a> &nbsp;·&nbsp; <a href="https://www.darlinghq.org/">Сайт</a></p>
     </td>

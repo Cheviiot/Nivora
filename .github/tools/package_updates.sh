@@ -463,18 +463,21 @@ published_linux_release() {
 }
 
 latest_darling() {
-    local release version
-    # GitHub's latest release avoids sorting historical v0.2019.12 above
-    # the current date-based v0.1.YYYYMMDD release series.
-    release="$(github_json 'https://api.github.com/repos/darlinghq/darling/releases/latest')" || return
+    local releases version
+    # Upstream Actions binaries expire and require an authenticated download.
+    # Update only to snapshots with both binaries and corresponding sources
+    # preserved in a public Nivora release.
+    releases="$(github_json 'https://api.github.com/repos/Cheviiot/Nivora/releases?per_page=100')" || return
     version="$(jq -er '
-        select(.draft == false and .prerelease == false)
-        | .tag_name
-        | select(test("^v[0-9]+[.][0-9]+[.][0-9]{8}$"))
-        | ltrimstr("v")
-    ' <<<"$release")" || return
+        [ .[] | select(.draft == false and .prerelease == true)
+          | select([.assets[] | select(.state == "uploaded") | .name]
+              | contains(["darling-debs.zip", "darling-source.tar.xz"]))
+          | .tag_name | select(test("^darling-ci-[0-9]+[.][0-9]+[.][0-9]{8}([.][0-9]+)?$"))
+          | ltrimstr("darling-ci-")
+        ] | sort_by(split(".") | map(tonumber)) | last
+    ' <<<"$releases")" || return
     published_linux_release darling "$version" \
-        "https://github.com/darlinghq/darling/releases/download/v${version}/debs_${version##*.}.zip"
+        "https://github.com/Cheviiot/Nivora/releases/download/darling-ci-${version}/darling-debs.zip"
 }
 
 latest_telegram() {

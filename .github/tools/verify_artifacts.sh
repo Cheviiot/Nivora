@@ -237,10 +237,6 @@ for package in "${packages[@]}"; do
             exit 1
         }
         [[ "$path" == /usr/bin/* || "$path" == /usr/sbin/* ]] || continue
-        if [[ "$package" == darling && "$path" == /usr/bin/darling ]]; then
-            [[ "$mode" == 104755 ]] || { echo 'Darling launcher requires mode 4755' >&2; exit 1; }
-            continue
-        fi
         [[ "$mode" == 100755 || "$mode" == 120000 ]] || {
             echo "${package}: неверные права ${mode} у ${path}" >&2
             exit 1

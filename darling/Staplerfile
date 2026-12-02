@@ -1,6 +1,6 @@
 name='darling'
 version='0.1.20260608'
-release=1
+release=2
 
 summary='Compatibility layer for running macOS command-line programs on Linux'
 summary_ru='Слой совместимости для консольных программ macOS в Linux'
@@ -74,9 +74,7 @@ package() {
 		# The original test(1) page remains available.
 		rm -f -- "${pkgdir}/usr/libexec/darling/usr/share/man/man1/[.1" || return 1
 
-		# Only the upstream launcher needs setuid root to create namespaces and mounts.
-		chmod 4755 "${pkgdir}/usr/bin/darling" || return 1
-		for binary in darlingserver darling-coredump; do
+		for binary in darling darlingserver darling-coredump; do
 			chmod 0755 "${pkgdir}/usr/bin/$binary" || return 1
 		done
 		test -x "${pkgdir}/usr/libexec/darling/usr/libexec/darling/mldr" || return 1

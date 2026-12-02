@@ -24,9 +24,10 @@ auto_reqprov_method='dirty'
 auto_req=0
 auto_prov=0
 deps=(
-	'glibc-core' 'i586-glibc-core.32bit' 'libgcc1' 'libstdc++6'
+	'glibc-core' 'libgcc1' 'libstdc++6'
 	'xdg-user-dirs' 'libfuse' 'fuse'
 )
+opt_deps=('i586-glibc-core.32bit')
 build_deps=('binutils' 'unzip' 'zstd')
 
 sources=(
@@ -37,6 +38,8 @@ checksums=(
 	'sha256:27469ef3932da2e91dd7fb34b70e3628a3e54b7af9fb5480051f44af35eca1fd'
 	'sha256:8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903'
 )
+
+scripts=(['postinstall']='postinstall.sh')
 
 package() {
 	local unpack_dir component archive binary

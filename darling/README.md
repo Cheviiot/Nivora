@@ -23,3 +23,5 @@ sudo stplr install nivora/darling
 Для совместимого образа выполните `hdiutil attach LinuxHome/Downloads/SomeApp.dmg` внутри `darling shell`. Команда покажет путь подключения в `/Volumes`. Из него можно скопировать каталог `SomeApp.app` и обратиться к совместимой программе по пути внутри `Contents/MacOS`. Подключение образа или копирование `.app` само по себе не подтверждает совместимость приложения. Пакет Nivora рассчитан на работу из оболочки. [Установка программ в Darling](https://docs.darlinghq.org/installing-software.html)
 
 [Подключение Nivora](../.github/docs/installation.md) · [Каталог приложений](../README.md)
+
+В релизе `v0.1.20260608` отсутствуют `darling-desktop` и обработчик DMG для файлового менеджера. Они появились в [более новой ревизии upstream](https://github.com/darlinghq/darling/tree/075d09fd2d322821ce2eb1054ab0aa91b7601561/src/desktop-integration). Пакет использует проверяемые готовые DEB релиза. Графический компонент этих DEB требует версии библиотек FFmpeg, отличающиеся от поставляемых p11.

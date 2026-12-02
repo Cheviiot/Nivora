@@ -25,6 +25,7 @@ readonly -a lifecycle_package_catalog=(
     'balena-etcher|/usr/bin/balena-etcher|/home/nivora-test/.config/balena-etcher/nivora-lifecycle-state|/usr/share/applications/balena-etcher.desktop|/usr/share/pixmaps/balena-etcher.png|/usr/lib/balena-etcher/chrome-sandbox'
     'chatgpt|/usr/bin/chatgpt|/home/nivora-test/.config/ChatGPT/nivora-lifecycle-state|/usr/share/applications/chatgpt.desktop|/usr/share/pixmaps/chatgpt.png|-'
     'claude|/usr/bin/claude-desktop|/home/nivora-test/.config/Claude/nivora-lifecycle-state|/usr/share/applications/com.anthropic.Claude.desktop|/usr/share/icons/hicolor/128x128/apps/claude-desktop.png|/usr/lib/claude-desktop/chrome-sandbox'
+    'darling|/usr/bin/darling|/home/nivora-test/.darling/nivora-lifecycle-state|/usr/bin/darlingserver|/usr/libexec/darling/usr/bin/uname|/usr/bin/darling'
     'gnome-software-plugin-stplr|/usr/libexec/gnome-software-plugin-stplr/stplr-install|/home/nivora-test/.cache/gnome-software/nivora-lifecycle-state|-|-|-'
     'happ|/usr/bin/happ|/home/nivora-test/.config/happ/nivora-lifecycle-state|/usr/share/applications/Happ.desktop|/usr/lib/systemd/system/happd.service|-'
     'netbird|/usr/bin/netbird|/var/lib/netbird/nivora-lifecycle-state|/usr/lib/systemd/system/netbird.service|-|-'
@@ -434,6 +435,17 @@ test -x "$command_path"
 if [[ "$sandbox_path" != '-' ]]; then
     test -f "$sandbox_path"
     [[ "$(stat -c '%U:%G:%a' "$sandbox_path")" == 'root:root:4755' ]]
+fi
+if [[ "$package" == darling ]]; then
+    # Keep the overlay upper directory off the container engine's overlay.
+    install -d /mnt/darling-test
+    mount -t tmpfs -o size=256m tmpfs /mnt/darling-test
+    chown nivora-test:nivora-test /mnt/darling-test
+    darling_run=(runuser -u nivora-test -- env DPREFIX=/mnt/darling-test/prefix /usr/bin/darling)
+    timeout 90 "${darling_run[@]}" shell uname >/mnt/darling-test/uname
+    cat /mnt/darling-test/uname
+    tr -d '\r' </mnt/darling-test/uname | grep -Fx Darwin
+    timeout 30 "${darling_run[@]}" shutdown
 fi
 if [[ "$package" == opencode ]]; then
     runuser -u nivora-test -- /opt/OpenCode/resources/opencode-cli --version >/dev/null

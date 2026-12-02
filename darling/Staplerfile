@@ -1,0 +1,83 @@
+name='darling'
+version='0.1.20260608'
+release=1
+
+summary='Compatibility layer for running macOS command-line programs on Linux'
+summary_ru='Слой совместимости для консольных программ macOS в Linux'
+desc='Darling provides a Darwin environment for compatible macOS command-line programs, including a shell and disk image tools.'
+desc_ru='Darling предоставляет среду Darwin для совместимых консольных программ macOS, включая командную оболочку и инструменты для образов дисков.'
+group='Development/Tools'
+homepage='https://www.darlinghq.org/'
+maintainer='Lubos Dolezel <lubos@dolezel.info>'
+license=('GPL-3.0-or-later')
+
+architectures=('amd64')
+compatible_with=('altlinux_p11')
+disable_network=1
+
+provides=()
+replaces=('darling')
+conflicts=()
+
+# Guest Mach-O binaries and their links are resolved inside the Darwin prefix.
+auto_reqprov_method='dirty'
+auto_req=0
+auto_prov=0
+deps=(
+	'glibc-core' 'i586-glibc-core.32bit' 'libgcc1' 'libstdc++6'
+	'xdg-user-dirs' 'libfuse' 'fuse'
+)
+build_deps=('binutils' 'unzip' 'zstd')
+
+sources=(
+	"https://github.com/darlinghq/darling/releases/download/v${version}/debs_${version##*.}.zip?~archive=false&~name=darling.zip"
+	'local:///LICENSE?nivora=darling'
+)
+checksums=(
+	'sha256:27469ef3932da2e91dd7fb34b70e3628a3e54b7af9fb5480051f44af35eca1fd'
+	'sha256:8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903'
+)
+
+package() {
+	local unpack_dir component archive binary
+	unpack_dir="$(mktemp -d "${srcdir}/darling.XXXXXX")" || return 1
+
+	# This is the CLI dependency closure published with the Ubuntu 24.04 build.
+	for component in core system cli-gui-common cli-python2-common cli; do
+		unzip -q "${srcdir}/darling.zip" \
+			"debs_*/darling-${component}_*~noble_amd64.deb" -d "$unpack_dir" || return 1
+		set -- "$unpack_dir"/debs_*/darling-"$component"_*~noble_amd64.deb
+		[ "$#" -eq 1 ] && [ -f "$1" ] || return 1
+		archive="$unpack_dir/data.tar.zst"
+		ar p "$1" data.tar.zst > "$archive" || return 1
+		if [ "$component" = core ]; then
+			tar --zstd --no-same-owner --no-same-permissions -xf "$archive" -C "$pkgdir" \
+				./usr/bin/darling ./usr/bin/darlingserver ./usr/bin/darling-coredump || return 1
+			tar --zstd -xOf "$archive" ./usr/share/doc/darling-core/copyright \
+				> "$unpack_dir/COPYRIGHT" || return 1
+		fi
+		if [ "$component" = cli-python2-common ]; then
+			# In this release this dependency contains only Debian documentation.
+			continue
+		fi
+		tar --zstd --no-same-owner --no-same-permissions -xf "$archive" -C "$pkgdir" \
+			./usr/libexec/darling || return 1
+	done
+
+	# Only the upstream launcher needs setuid root to create namespaces and mounts.
+	chmod 4755 "${pkgdir}/usr/bin/darling" || return 1
+	for binary in darlingserver darling-coredump; do
+		chmod 0755 "${pkgdir}/usr/bin/$binary" || return 1
+	done
+	test -x "${pkgdir}/usr/libexec/darling/usr/libexec/darling/mldr" || return 1
+	test -x "${pkgdir}/usr/libexec/darling/usr/libexec/darling/mldr32" || return 1
+	test -x "${pkgdir}/usr/libexec/darling/usr/bin/hdiutil" || return 1
+	install-license "$unpack_dir/COPYRIGHT" 'darling/COPYRIGHT'
+	install-license "${srcdir}/LICENSE" 'darling/LICENSE'
+}
+
+files() {
+	files-find-binary
+	files-find-license
+	files-find '/usr/libexec/darling' '/usr/libexec/darling/**/*'
+}

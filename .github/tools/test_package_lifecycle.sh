@@ -299,6 +299,7 @@ cat >"${work_dir}/run-rpm.sh" <<'EOF'
 #!/bin/bash
 set -euo pipefail
 
+trap 'echo "Lifecycle ${LIFECYCLE_SCENARIO}: failed at line ${LINENO}: ${BASH_COMMAND}" >&2' ERR
 scenario="${LIFECYCLE_SCENARIO:?LIFECYCLE_SCENARIO is required}"
 case "$scenario" in
 fresh | upgrade | distro-upgrade) ;;

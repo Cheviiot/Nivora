@@ -463,19 +463,23 @@ published_linux_release() {
 }
 
 latest_darling() {
-    local releases version
-    # Upstream Actions binaries expire and require an authenticated download.
-    # Update only to snapshots with both binaries and corresponding sources
-    # preserved in a public Nivora release.
-    releases="$(github_json 'https://api.github.com/repos/Cheviiot/Nivora/releases?per_page=100')" || return
-    version="$(jq -er '
-        [ .[] | select(.draft == false and .prerelease == true)
-          | select([.assets[] | select(.state == "uploaded") | .name]
-              | contains(["darling-debs.zip", "darling-source.tar.xz"]))
-          | .tag_name | select(test("^darling-ci-[0-9]+[.][0-9]+[.][0-9]{8}([.][0-9]+)?$"))
-          | ltrimstr("darling-ci-")
-        ] | sort_by(split(".") | map(tonumber)) | last
-    ' <<<"$releases")" || return
+    local version release
+    # The releases list can omit previews. Resolve the public Git tag and check
+    # the exact release for both the binaries and the corresponding sources.
+    version="$(
+        GIT_TERMINAL_PROMPT=0 timeout 60s git ls-remote --tags --refs \
+            'https://github.com/Cheviiot/Nivora.git' 'refs/tags/darling-ci-*' |
+            sed -nE 's@^[[:xdigit:]]+[[:space:]]+refs/tags/darling-ci-([0-9]+[.][0-9]+[.][0-9]{8}([.][0-9]+)?)$@\1@p' |
+            sort -V | tail -n 1
+    )" || return
+    [[ -n "$version" ]] || return 1
+    release="$(github_json "https://api.github.com/repos/Cheviiot/Nivora/releases/tags/darling-ci-${version}")" ||
+        return
+    jq -e --arg tag "darling-ci-${version}" '
+        .tag_name == $tag and .draft == false and .prerelease == true
+        and ([.assets[] | select(.state == "uploaded") | .name]
+            | contains(["darling-debs.zip", "darling-source.tar.xz"]))
+    ' <<<"$release" >/dev/null || return
     published_linux_release darling "$version" \
         "https://github.com/Cheviiot/Nivora/releases/download/darling-ci-${version}/darling-debs.zip"
 }

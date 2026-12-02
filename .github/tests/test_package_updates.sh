@@ -162,9 +162,13 @@ done
     fi
 )
 (
+    timeout() {
+        [[ "$*" == "60s git ls-remote --tags --refs https://github.com/Cheviiot/Nivora.git refs/tags/darling-ci-*" ]] || return 22
+        printf 'deadbeef\trefs/tags/%s\n' darling-ci-0.1.20261130 darling-ci-0.1.20261202 darling-ci-invalid
+    }
     github_json() {
-        [[ "$1" == 'https://api.github.com/repos/Cheviiot/Nivora/releases?per_page=100' ]] || return 22
-        printf '%s\n' "$MOCK_DARLING_RELEASES"
+        [[ "$1" == 'https://api.github.com/repos/Cheviiot/Nivora/releases/tags/darling-ci-0.1.20261202' ]] || return 22
+        printf '%s\n' "$MOCK_DARLING_RELEASE"
     }
     curl() {
         [[ "${!#}" == 'https://github.com/Cheviiot/Nivora/releases/download/darling-ci-0.1.20261202/darling-debs.zip' ]] || return 22
@@ -173,21 +177,21 @@ done
     }
     current_version() { printf '%s\n' '0.1.20260608'; }
     assets='[{"name":"darling-debs.zip","state":"uploaded"},{"name":"darling-source.tar.xz","state":"uploaded"}]'
-    snapshot='{"tag_name":"darling-ci-0.1.20261202","draft":false,"prerelease":true,"assets":'${assets}'}'
-    draft='{"tag_name":"darling-ci-0.1.20261203","draft":true,"prerelease":true,"assets":'${assets}'}'
-    missing_source='{"tag_name":"darling-ci-0.1.20261204","draft":false,"prerelease":true,"assets":[{"name":"darling-debs.zip","state":"uploaded"}]}'
-    MOCK_DARLING_RELEASES="[$draft,$missing_source,$snapshot]"
+    MOCK_DARLING_RELEASE='{"tag_name":"darling-ci-0.1.20261202","draft":false,"prerelease":true,"assets":'${assets}'}'
     [[ "$(MOCK_DARLING_HTTP_STATUS=200 check_package darling)" == '0.1.20260608 0.1.20261202' ]]
     [[ "$(MOCK_DARLING_HTTP_STATUS=404 check_package darling 2>/dev/null)" == '0.1.20260608 0.1.20260608' ]]
     if MOCK_DARLING_HTTP_STATUS=503 check_package darling 2>/dev/null; then
         echo 'Darling was reported current after HTTP 503' >&2
         exit 1
     fi
-    MOCK_DARLING_RELEASES="[$draft,$missing_source]"
-    if MOCK_DARLING_HTTP_STATUS=200 check_package darling 2>/dev/null; then
-        echo 'Darling accepted an unpublished or incomplete snapshot' >&2
-        exit 1
-    fi
+    for MOCK_DARLING_RELEASE in \
+        '{"tag_name":"darling-ci-0.1.20261202","draft":true,"prerelease":true,"assets":'${assets}'}' \
+        '{"tag_name":"darling-ci-0.1.20261202","draft":false,"prerelease":true,"assets":[{"name":"darling-debs.zip","state":"uploaded"}]}'; do
+        if MOCK_DARLING_HTTP_STATUS=200 check_package darling 2>/dev/null; then
+            echo 'Darling accepted an unpublished or incomplete snapshot' >&2
+            exit 1
+        fi
+    done
 )
 echo 'OK: Telegram release assets and complete Darling snapshots stay synchronized'
 

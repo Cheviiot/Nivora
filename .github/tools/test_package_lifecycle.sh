@@ -272,6 +272,10 @@ while IFS='|' read -r package _; do
     rpm -qp --conflicts "${rpms[0]}" | grep -Fxq "$package"
 done <"${work_dir}/lifecycle-packages.txt"
 
+# A linked Git worktree's .git file points outside /repo in the container.
+# List the candidate files on the host while the actual Git directory is visible.
+git ls-files -z --cached --others --exclude-standard >"${work_dir}/catalog-files"
+
 cat >"${work_dir}/run-rpm.sh" <<'EOF'
 #!/bin/bash
 set -euo pipefail
@@ -458,6 +462,7 @@ if [[ "$package" == telegram && "$scenario" == fresh ]]; then
     # Git is only needed to create the local catalog fixture.
     bash /usr/local/lib/nivora/alt_apt_network.sh run -qq install -y git-core
     python3 - <<'PY'
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -465,11 +470,8 @@ import subprocess
 source = Path('/repo')
 target = Path('/tmp/nivora-catalog')
 target.mkdir()
-files = subprocess.check_output([
-    'git', '-c', 'safe.directory=/repo', '-C', '/repo', 'ls-files',
-    '-z', '--cached', '--others', '--exclude-standard',
-]).decode().split('\0')
-for filename in filter(None, files):
+files = Path('/catalog-files').read_bytes().split(b'\0')
+for filename in map(os.fsdecode, filter(None, files)):
     original = source / filename
     if not original.is_file():
         continue
@@ -522,6 +524,7 @@ while IFS= read -r lifecycle_entry; do
             -e NIVORA_ALT_BRANCH="$branch" \
             -v "${repo_root}:/repo:ro" \
             -v "${work_dir}/fixtures/previous-rpm:/previous:ro" \
+            -v "${work_dir}/catalog-files:/catalog-files:ro" \
             -v "${work_dir}/run-rpm.sh:/run-lifecycle.sh:ro" \
             "$rpm_image" \
             /run-lifecycle.sh

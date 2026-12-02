@@ -22,7 +22,6 @@ EXPECTED_PACKAGES = (
     "chatgpt",
     "claude",
     "darling",
-    "gnome-software-plugin-stplr",
     "happ",
     "netbird",
     "opencode",
@@ -286,8 +285,8 @@ def validate_package_directory(
             )
             continue
         # Two names for the same asset means one of them is a leftover: the
-        # icon GNOME Software reads and the icon the payload installs are the
-        # same picture. Hook scripts are exempt — postinstall and postremove
+        # catalog icon and the installed icon use the same picture. Hook
+        # scripts are exempt here; postinstall and postremove
         # legitimately run the same cache refresh.
         if path.suffix not in {".png", ".svg", ".xml", ".desktop"}:
             continue
@@ -611,7 +610,6 @@ def validate_package(
 
     expected_fingerprint_fields = {
         "chatgpt": {"source_fingerprint_amd64", "source_fingerprint_arm64"},
-        "gnome-software-plugin-stplr": {"source_fingerprint"},
         "parsec": {"source_fingerprint"},
     }.get(package, set())
     declared_fingerprint_fields = re.findall(
@@ -628,12 +626,6 @@ def validate_package(
         value = scalar(text, field)
         if value is None or not re.fullmatch(r"[0-9a-f]{64}", value):
             errors.append(f"G1 {package}: {field} must be a SHA-256 value")
-    if package == "gnome-software-plugin-stplr":
-        commit = scalar(text, "upstream_commit") or ""
-        if not re.fullmatch(r"[0-9a-f]{40}", commit):
-            errors.append(f"G1 {package}: upstream_commit must pin a full commit SHA")
-        elif scalar(text, "source_fingerprint") != hashlib.sha256(commit.encode()).hexdigest():
-            errors.append(f"G1 {package}: source_fingerprint must bind upstream_commit")
     if not architectures:
         errors.append(f"{package}: architectures are missing")
     elif any(item not in {"amd64", "arm64", "all"} for item in architectures):
@@ -641,19 +633,13 @@ def validate_package(
 
     aliases = APPROVED_TRANSITION_ALIASES.get(package, [])
     expected_provides = aliases if package in {"chatgpt", "telegram"} else []
-    expected_conflicts = expected_provides
-    if package == "gnome-software-plugin-stplr":
-        # A service plugin replaces the distribution's identically located
-        # library and satisfies dependencies on its versioned capability.
-        expected_provides = ["gnome-software-plugin-stplr = ${version}"]
-        expected_conflicts = [package]
     if provides != expected_provides:
         errors.append(
             f"G0 {package}: provides must be {expected_provides}, got {provides}"
         )
-    if conflicts != expected_conflicts:
+    if conflicts != expected_provides:
         errors.append(
-            f"G0 {package}: conflicts must be {expected_conflicts}, got {conflicts}"
+            f"G0 {package}: conflicts must be {expected_provides}, got {conflicts}"
         )
     expected_replaces = [package, *aliases]
     if replaces != expected_replaces:
@@ -788,28 +774,20 @@ def validate_package(
                     f"G2 {package}: sidecar launches {launchable}, but the recipe "
                     f"does not install {expected_desktop}"
                 )
-        # The GNOME Software plugin for Stapler resolves the icon by name from
-        # the package directory of the checked-out repository:
-        #   /var/cache/stplr/repo/<repo>/<package>/<appstream id>.{svg,png}
-        # Without a file under exactly that name the application shows up in
-        # GNOME Software with no icon at all.
         if not any(
             (directory / f"{appstream_id}{suffix}").is_file()
             for suffix in (".svg", ".png")
         ):
             errors.append(
-                f"G2 {package}: GNOME Software needs {appstream_id}.svg or "
+                f"G2 {package}: AppStream needs {appstream_id}.svg or "
                 f"{appstream_id}.png next to the Staplerfile"
             )
     elif has_appstream_payload:
         errors.append(f"G2 {package}: metadata payload needs appstream_app_id")
     elif "/usr/share/applications/" in text or "install-desktop" in text:
-        # A package with a desktop entry is an application, and an application
-        # without appstream_app_id is invisible to the GNOME Software plugin:
-        # it matches packages with `appstream_app_id == '<id>'` and nothing else.
         errors.append(
             f"G2 {package}: installs a desktop entry but declares no "
-            "appstream_app_id, so GNOME Software cannot offer it"
+            "appstream_app_id"
         )
 
     if "package()" not in text or "files()" not in text:

@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Generate the AppStream sidecar of every GUI package from its recipe.
 
-The GNOME Software plugin for Stapler matches an application to a package with
-`appstream_app_id == '<id>'` and looks for its icon at
-`/var/cache/stplr/repo/<repo>/<package>/<id>.{svg,png}` — that is, next to the
-Staplerfile. Every GUI package needs this stable identity and the metainfo
-document that describes it. Service packages have no desktop component.
+Stapler exposes the component through `appstream_app_id` and caches its
+icon alongside the recipe. GUI packages declare this stable identity and
+provide a matching metainfo document. Service packages have no desktop
+component.
 
 Writing those documents by hand would let them drift from the recipe, which
 already carries the name, both summaries, both descriptions, the homepage and
@@ -78,8 +77,8 @@ def render(package: str, text: str) -> str | None:
 
     display = scalar(text, "appstream_name") or scalar(text, "name") or package
     homepage = scalar(text, "homepage") or ""
-    # maintainer is who packages it; GNOME Software shows who wrote the
-    # application, so appstream_developer overrides it where they differ.
+    # AppStream credits the application developer, who can differ from the
+    # recipe maintainer.
     maintainer = scalar(text, "maintainer") or ""
     developer = scalar(text, "appstream_developer") or ""
     if not developer:

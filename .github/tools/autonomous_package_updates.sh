@@ -14,7 +14,7 @@ mkdir -p "$results_dir"
 
 is_mutable_source_package() {
     case "$1" in
-    antigravity | chatgpt | gnome-software-plugin-stplr | parsec) return 0 ;;
+    antigravity | chatgpt | parsec) return 0 ;;
     *) return 1 ;;
     esac
 }
@@ -130,14 +130,6 @@ run_update_phases() {
         ANTIGRAVITY_EXPECTED_FINGERPRINT="$source_fingerprint" \
             STPLR_SPEC_COMMAND="$stplr_spec_command" \
             "${worktree}/antigravity/.stapler/update-run" "$planned_latest" || return
-    elif [[ "$package" == gnome-software-plugin-stplr ]]; then
-        source_fingerprint="$(
-            jq -er '.source_fingerprint' <<<"$planned_source_fingerprints"
-        )" || return
-        [[ "$source_fingerprint" =~ ^[0-9a-f]{64}$ ]] || return
-        STPLR_PLUGIN_EXPECTED_FINGERPRINT="$source_fingerprint" \
-            STPLR_SPEC_COMMAND="$stplr_spec_command" \
-            "${worktree}/${package}/.stapler/update-run" "$planned_latest" || return
     elif is_mutable_source_package "$package" &&
         [[ "$planned_current" == "$planned_latest" ]]; then
         "$stplr_spec_command" update-checksums \

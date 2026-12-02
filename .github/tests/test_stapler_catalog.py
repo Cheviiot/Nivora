@@ -7,7 +7,7 @@ from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parents[1] / "tools"
 sys.path.insert(0, str(TOOLS))
-SPEC = importlib.util.spec_from_file_location("check_gnome_catalog", TOOLS / "check_gnome_catalog.py")
+SPEC = importlib.util.spec_from_file_location("check_stapler_catalog", TOOLS / "check_stapler_catalog.py")
 CATALOG = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(CATALOG)
 

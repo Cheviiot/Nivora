@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the actual Stapler search/info contract used by GNOME Software.
+"""Check Stapler search and info against the Nivora catalog.
 
 Read-only after refresh. CI configures a local copy of the working tree inside
 a disposable p11 container; this tool never changes system repositories.
@@ -48,7 +48,7 @@ def search_rows(output: str) -> list[list[str]]:
             continue
         fields = record.lstrip("\n").split("\x1f")
         if len(fields) != 7:
-            raise ValueError("Stapler search no longer returns the plugin's seven fields")
+            raise ValueError("Stapler search did not return seven catalog fields")
         rows.append(fields)
     return rows
 
@@ -117,7 +117,7 @@ def check(repository: Path, cache: Path) -> None:
         document = ET.parse(repository / package / f"{app_id}.metainfo.xml").getroot()
         validate_details(package, document, details[package].get("appstream"))
         if name != document.findtext("name") or not summary or not description:
-            raise ValueError(f"{package}: incomplete plugin search result")
+            raise ValueError(f"{package}: incomplete Stapler search result")
         matched = search_rows(run_stplr("search", "--query", f"appstream_app_id == '{app_id}'", "-f", SEARCH_FORMAT))
         if len(matched) != 1 or matched[0][:4] != row[:4]:
             raise ValueError(f"{package}: component ID does not resolve uniquely")
@@ -128,9 +128,9 @@ def check(repository: Path, cache: Path) -> None:
             and hashlib.sha256(cached.read_bytes()).digest() == hashlib.sha256(icon.read_bytes()).digest()
             for icon in icons
         ):
-            raise ValueError(f"{package}: icon missing or changed in the plugin's repository cache")
+            raise ValueError(f"{package}: icon missing or changed in the Stapler repository cache")
         gui_count += 1
-    print(f"OK: Stapler GNOME catalog — {len(packages)} packages, {gui_count} desktop components")
+    print(f"OK: Stapler catalog — {len(packages)} packages, {gui_count} desktop components")
 
 
 def main() -> int:
@@ -141,7 +141,7 @@ def main() -> int:
     try:
         check(args.repository, args.cache)
     except (OSError, ValueError, ET.ParseError, subprocess.SubprocessError) as error:
-        print(f"GNOME catalog: {error}", file=sys.stderr)
+        print(f"Stapler catalog: {error}", file=sys.stderr)
         if isinstance(error, subprocess.CalledProcessError):
             print(error.stderr, file=sys.stderr)
         return 1

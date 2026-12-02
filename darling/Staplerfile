@@ -1,6 +1,6 @@
 name='darling'
 version='0.1.20261202'
-release=1
+release=2
 
 summary='Compatibility layer for running macOS applications on Linux'
 summary_ru='Слой совместимости для приложений macOS в Linux'
@@ -52,35 +52,35 @@ scripts=(['postinstall']='postinstall.sh')
 package() {
 	# Stapler runs the body of package() at shell top level.
 	package_darling() {
-		local unpack_dir component arch deb archive handler libxml
+		local unpack_dir upstream_version component arch deb archive handler libxml
+		local -a paths
 		local -a components=(
 			core-native core system cli-devenv-gui-common cli-gui-common
 			cli-python2-common cli iokitd iosurface gui cli-devenv-gui-stubs-common gui-stubs
 		)
 		unpack_dir="$(mktemp -d "${srcdir}/darling.XXXXXX")" || return 1
+		upstream_version="$(cut -d. -f1-3 <<<"$version")" || return 1
 		for component in "${components[@]}"; do
 			arch=all
 			if [[ "$component" == core-native ]]; then
 				arch=amd64
 			fi
-			deb="darling-${component}_$(printf '%s' "$version" | cut -d. -f1-3)~resolute-1_${arch}.deb"
+			deb="darling-${component}_$upstream_version~resolute-1_${arch}.deb"
 			archive="$unpack_dir/data.tar.zst"
 			unzip -q "${srcdir}/darling.zip" "$deb" -d "$unpack_dir" || return 1
 			ar p "$unpack_dir/$deb" data.tar.zst > "$archive" || return 1
 
-			local -a paths
+			paths=(./usr/libexec/darling)
 			case "$component" in
 				core-native)
-					paths=(./usr/bin ./usr/share/mime/packages/org.darlinghq.Darling.xml
+					paths+=(./usr/bin ./usr/share/mime/packages/org.darlinghq.Darling.xml
 						./usr/share/applications/org.darlinghq.Darling.AppBundle.desktop)
 					;;
 				gui)
-					paths=(./usr/libexec/darling ./usr/share/icons/hicolor
+					paths+=(./usr/share/icons/hicolor
 						./usr/share/mime/packages/org.darlinghq.Darling.DiskImageMounter.xml
 						./usr/share/applications/org.darlinghq.Darling.DiskImageMounter.desktop)
 					;;
-				cli-python2-common) paths=() ;;
-				*) paths=(./usr/libexec/darling) ;;
 			esac
 			tar --zstd --no-same-owner --no-same-permissions -xf "$archive" -C "$pkgdir" \
 				"./usr/share/doc/darling-${component}/copyright" "${paths[@]}" || return 1
@@ -111,6 +111,8 @@ package() {
 			grep -Fxq 'NoDisplay=true' "$handler" || return 1
 			grep -Eq '^MimeType=[^;]+' "$handler" || return 1
 		done
+		test -x "${pkgdir}/usr/libexec/darling/usr/libexec/darling/mldr" || return 1
+		test -x "${pkgdir}/usr/libexec/darling/usr/libexec/darling/mldr32" || return 1
 		test -x "${pkgdir}/usr/libexec/darling/usr/bin/hdiutil" || return 1
 		install -Dm644 "${srcdir}/nautilus-darling.py" \
 			"${pkgdir}/usr/share/nautilus-python/extensions/nivora-darling.py" || return 1

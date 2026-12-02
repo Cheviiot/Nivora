@@ -67,13 +67,13 @@ scripts=(
 package() {
 	executable='/opt/telegram-desktop/Telegram'
 	install -dm755 "${pkgdir}/opt/telegram-desktop" "${pkgdir}/usr/bin"
-	tar -xJOf tsetup.tar.xz Telegram/Telegram > "${pkgdir}${executable}"
+	tar -xJOf tsetup.tar.xz Telegram/Telegram >"${pkgdir}${executable}"
 	chmod 0755 "${pkgdir}${executable}"
 	ln -sfn "${executable}" "${pkgdir}/usr/bin/telegram-desktop"
 
 	# Register the packaged executable with Telegram's external updater interface.
 	# This also keeps its Wayland app ID aligned with our desktop entry.
-	install -Dm644 /dev/stdin "${pkgdir}/opt/telegram-desktop/externalupdater.d/nivora" <<< "${executable}"
+	install -Dm644 /dev/stdin "${pkgdir}/opt/telegram-desktop/externalupdater.d/nivora" <<<"${executable}"
 
 	install-desktop org.telegram.desktop.desktop
 	test -f "${pkgdir}/usr/share/applications/org.telegram.desktop.desktop"

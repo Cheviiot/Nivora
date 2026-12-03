@@ -61,6 +61,16 @@ if run_package 2>"$fixture/multiple-payloads"; then
     exit 1
 fi
 grep -Fq 'Expected exactly one data.tar member' "$fixture/multiple-payloads"
+# A downstream packaging error must remove staging as well.
+printf '[Desktop Entry]\nExec=/opt/happ/bin/unexpected %%u\n' >"$payload/usr/share/applications/Happ.desktop"
+tar -czf "$fixture/data.tar.gz" -C "$payload" .
+rm "$srcdir/happ.deb"
+ar rc "$srcdir/happ.deb" "$fixture/data.tar.gz"
+if run_package 2>"$fixture/invalid-desktop"; then
+    echo 'Accepted a stale Happ launcher path' >&2
+    exit 1
+fi
+grep -Fq 'Happ.desktop must start /usr/bin/happ' "$fixture/invalid-desktop"
 if compgen -G "$srcdir/happ-unpack.*" >/dev/null; then
     echo 'Happ left an unpack directory in the source cache' >&2
     exit 1

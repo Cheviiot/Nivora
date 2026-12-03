@@ -58,18 +58,8 @@ scripts=(
 
 package() {
 	# Stapler runs the body of package() at shell top level.
-	package_anidesk() (
-		local deb members archive unpack_dir extracted app_dir
-		deb="${srcdir}/anidesk.deb"
-		members="$(ar t "${deb}")" || return 1
-		archive="$(grep -E '^data[.]tar([.][[:alnum:]]+)?$' <<<"${members}")" || archive=''
-		if [[ -z "${archive}" || "${archive}" == *$'\n'* ]]; then
-			echo 'Expected exactly one data.tar member in the AniDesk DEB' >&2
-			return 1
-		fi
-
-		unpack_dir="$(mktemp -d "${srcdir}/anidesk-unpack.XXXXXX")" || return 1
-		trap 'find "${unpack_dir}" -mindepth 1 -delete; rmdir "${unpack_dir}"' EXIT
+	stage_anidesk_payload() {
+		local deb="$1" archive="$2" unpack_dir="$3" extracted app_dir
 		extracted="${unpack_dir}/payload"
 		mkdir "${extracted}" || return 1
 		ar p "${deb}" "${archive}" >"${unpack_dir}/payload.tar" || return 1
@@ -94,7 +84,23 @@ package() {
 		install-license "${srcdir}/LICENSE" "anidesk/LICENSE.nivora" || return 1
 		install-license "${app_dir}/LICENSES.chromium.html" "anidesk/LICENSES.chromium.html" || return 1
 		install-license "${extracted}/usr/share/doc/anidesk/copyright" "anidesk/LICENSE.electron"
-	)
+	}
+
+	package_anidesk() {
+		local deb members archive unpack_dir status=0
+		deb="${srcdir}/anidesk.deb"
+		members="$(ar t "${deb}")" || return 1
+		archive="$(grep -E '^data[.]tar([.][[:alnum:]]+)?$' <<<"${members}")" || archive=''
+		if [[ -z "${archive}" || "${archive}" == *$'\n'* ]]; then
+			echo 'Expected exactly one data.tar member in the AniDesk DEB' >&2
+			return 1
+		fi
+
+		unpack_dir="$(mktemp -d "${srcdir}/anidesk-unpack.XXXXXX")" || return 1
+		stage_anidesk_payload "${deb}" "${archive}" "${unpack_dir}" || status=$?
+		rm -r -- "${unpack_dir}" || return 1
+		return "$status"
+	}
 	package_anidesk
 }
 

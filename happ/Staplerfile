@@ -85,18 +85,8 @@ scripts=(
 
 package() {
 	# Stapler runs the body of package() at shell top level.
-	package_happ() (
-		local deb members archive unpack_dir extracted share desktop
-		deb="${srcdir}/happ.deb"
-		members="$(ar t "${deb}")" || return 1
-		archive="$(grep -E '^data[.]tar([.][[:alnum:]]+)?$' <<<"${members}")" || archive=''
-		if [[ -z "${archive}" || "${archive}" == *$'\n'* ]]; then
-			echo 'Expected exactly one data.tar member in the Happ DEB' >&2
-			return 1
-		fi
-
-		unpack_dir="$(mktemp -d "${srcdir}/happ-unpack.XXXXXX")" || return 1
-		trap 'find "${unpack_dir}" -mindepth 1 -delete; rmdir "${unpack_dir}"' EXIT
+	stage_happ_payload() {
+		local deb="$1" archive="$2" unpack_dir="$3" extracted share desktop
 		extracted="${unpack_dir}/payload"
 		mkdir "${extracted}" || return 1
 		ar p "${deb}" "${archive}" >"${unpack_dir}/payload.tar" || return 1
@@ -123,7 +113,23 @@ package() {
 			"${pkgdir}/usr/share/mime/packages/happ-mime.xml" || return 1
 		install -Dm644 "${srcdir}/Happ.metainfo.xml" "${pkgdir}/usr/share/metainfo/Happ.metainfo.xml" || return 1
 		install-license "${srcdir}/LICENSE" "happ/LICENSE.nivora"
-	)
+	}
+
+	package_happ() {
+		local deb members archive unpack_dir status=0
+		deb="${srcdir}/happ.deb"
+		members="$(ar t "${deb}")" || return 1
+		archive="$(grep -E '^data[.]tar([.][[:alnum:]]+)?$' <<<"${members}")" || archive=''
+		if [[ -z "${archive}" || "${archive}" == *$'\n'* ]]; then
+			echo 'Expected exactly one data.tar member in the Happ DEB' >&2
+			return 1
+		fi
+
+		unpack_dir="$(mktemp -d "${srcdir}/happ-unpack.XXXXXX")" || return 1
+		stage_happ_payload "${deb}" "${archive}" "${unpack_dir}" || status=$?
+		rm -r -- "${unpack_dir}" || return 1
+		return "$status"
+	}
 	package_happ
 }
 

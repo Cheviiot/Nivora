@@ -53,8 +53,8 @@ package() {
 	# Stapler runs the body of package() at shell top level.
 	stage_darling_guest() {
 		local unpack_dir="$1" upstream_version component arch deb archive
-		local -a paths
-		local -a components=(
+		local paths=()
+		local components=(
 			core-native core system cli-devenv-gui-common cli-gui-common
 			cli-python2-common cli iokitd iosurface gui cli-devenv-gui-stubs-common gui-stubs
 		)
@@ -67,19 +67,19 @@ package() {
 			deb="darling-${component}_$upstream_version~resolute-1_${arch}.deb"
 			archive="$unpack_dir/data.tar.zst"
 			unzip -q "${srcdir}/darling.zip" "$deb" -d "$unpack_dir" || return 1
-			ar p "$unpack_dir/$deb" data.tar.zst > "$archive" || return 1
+			ar p "$unpack_dir/$deb" data.tar.zst >"$archive" || return 1
 
 			paths=(./usr/libexec/darling)
 			case "$component" in
-				core-native)
-					paths+=(./usr/bin ./usr/share/mime/packages/org.darlinghq.Darling.xml
-						./usr/share/applications/org.darlinghq.Darling.AppBundle.desktop)
-					;;
-				gui)
-					paths+=(./usr/share/icons/hicolor
-						./usr/share/mime/packages/org.darlinghq.Darling.DiskImageMounter.xml
-						./usr/share/applications/org.darlinghq.Darling.DiskImageMounter.desktop)
-					;;
+			core-native)
+				paths+=(./usr/bin ./usr/share/mime/packages/org.darlinghq.Darling.xml
+					./usr/share/applications/org.darlinghq.Darling.AppBundle.desktop)
+				;;
+			gui)
+				paths+=(./usr/share/icons/hicolor
+					./usr/share/mime/packages/org.darlinghq.Darling.DiskImageMounter.xml
+					./usr/share/applications/org.darlinghq.Darling.DiskImageMounter.desktop)
+				;;
 			esac
 			tar --zstd --no-same-owner --no-same-permissions -xf "$archive" -C "$pkgdir" \
 				"./usr/share/doc/darling-${component}/copyright" "${paths[@]}" || return 1

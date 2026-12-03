@@ -6,6 +6,8 @@ ALT Linux p11 · x86_64 · aarch64 (предварительная поддер�
 
 ## Установка
 
+[Подключите Nivora](../.github/docs/installation.md#подключить-каталог) перед первой установкой.
+
 **Лицензия** лаунчера — [GPL-3.0-only](https://github.com/ElyPrismLauncher/Launcher/blob/develop/LICENSE). У самой игры и устанавливаемых модов свои условия использования.
 
 ```bash
@@ -16,4 +18,4 @@ sudo stplr install nivora/pineconemc
 
 Откройте **PineconeMC** из меню или выполните `pineconemc`. Игровые сборки и настройки хранятся в каталоге данных пользователя. Сам лаунчер обновляется через Stapler.
 
-[Подключение Nivora](../.github/docs/installation.md) · [Каталог приложений](../README.md)
+[Каталог приложений](../README.md)

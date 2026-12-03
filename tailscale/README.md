@@ -6,6 +6,8 @@ ALT Linux p11 · x86_64 · aarch64 (предварительная поддер�
 
 ## Установка
 
+[Подключите Nivora](../.github/docs/installation.md#подключить-каталог) перед первой установкой.
+
 **Лицензия** клиента и службы — [BSD-3-Clause](https://github.com/tailscale/tailscale/blob/main/LICENSE). Для учётной записи в облаке действуют [условия сервиса](https://tailscale.com/legal/terms).
 
 ```bash
@@ -30,4 +32,4 @@ sudo tailscale set --operator="$USER"
 
 Параметры службы находятся в `/etc/default/tailscaled`, состояние и ключи узла — в `/var/lib/tailscale`. Обычное удаление пакета сохраняет авторизацию. Для **полного сброса** выполните `sudo tailscale-purge-data --yes`, пока пакет установлен. Команда остановит службу и необратимо удалит локальное состояние. При следующем подключении понадобится новый вход.
 
-[Подключение Nivora](../.github/docs/installation.md) · [Каталог приложений](../README.md)
+[Каталог приложений](../README.md)

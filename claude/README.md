@@ -6,6 +6,8 @@ ALT Linux p11 · x86_64 · aarch64 (предварительная поддер�
 
 ## Установка
 
+[Подключите Nivora](../.github/docs/installation.md#подключить-каталог) перед первой установкой.
+
 **Лицензия приложения** — проприетарная. При интерактивной сборке Stapler показывает [условия Anthropic для индивидуальных пользователей](https://www.anthropic.com/legal/consumer-terms) и запрашивает подтверждение.
 
 ```bash
@@ -27,4 +29,4 @@ Cowork выполняет задачи в виртуальной машине с
 
 APT установит прошивку UEFI вместе с QEMU. Для обмена файлами с виртуальной машиной Claude использует системный `virtiofsd`. Пользователю нужен доступ на чтение и запись к `/dev/kvm` и `/dev/vhost-vsock`. [Требования Cowork](https://code.claude.com/docs/en/desktop-linux#cowork-requirements)
 
-[Подключение Nivora](../.github/docs/installation.md) · [Каталог приложений](../README.md)
+[Каталог приложений](../README.md)

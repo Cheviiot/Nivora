@@ -6,6 +6,8 @@ ALT Linux p11 · x86_64
 
 ## Установка
 
+[Подключите Nivora](../.github/docs/installation.md#подключить-каталог) перед первой установкой.
+
 **Лицензия** клиента — [GPL-3.0-only с разрешением на связывание с OpenSSL](https://github.com/telegramdesktop/tdesktop/blob/dev/LICENSE). Для аккаунта действуют [условия Telegram](https://telegram.org/tos).
 
 ```bash
@@ -16,4 +18,4 @@ sudo stplr install nivora/telegram
 
 Откройте **Telegram Desktop** из меню или выполните `telegram-desktop`. Пакет использует официальную сборку Linux. Обновления клиента устанавливаются через Stapler.
 
-[Подключение Nivora](../.github/docs/installation.md) · [Каталог приложений](../README.md)
+[Каталог приложений](../README.md)

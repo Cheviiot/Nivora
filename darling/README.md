@@ -4,7 +4,7 @@ Darling запускает совместимые приложения macOS в 
 
 ## Установка
 
-[Подключите Nivora](../.github/docs/installation.md), затем выполните команду установки.
+[Подключите Nivora](../.github/docs/installation.md#подключить-каталог) перед первой установкой.
 
 ```bash
 sudo stplr install nivora/darling

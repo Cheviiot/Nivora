@@ -6,6 +6,8 @@ ALT Linux p11 · x86_64 · aarch64 (предварительная поддер�
 
 ## Установка
 
+[Подключите Nivora](../.github/docs/installation.md#подключить-каталог) перед первой установкой.
+
 Клиент распространяется по лицензии [BSD-3-Clause](https://github.com/netbirdio/netbird/blob/main/LICENSE).
 
 ```bash
@@ -30,4 +32,4 @@ sudo netbird up --management-url https://netbird.example.org
 
 Служба хранит профили и ключи в `/var/lib/netbird`. Обновление и обычное удаление пакета сохраняют эти данные. Переменные окружения службы можно задать в `/etc/sysconfig/netbird`. Чтобы применить изменения, выполните `sudo systemctl restart netbird`.
 
-[Документация NetBird](https://docs.netbird.io/) · [Подключение Nivora](../.github/docs/installation.md) · [Каталог приложений](../README.md)
+[Документация NetBird](https://docs.netbird.io/) · [Каталог приложений](../README.md)

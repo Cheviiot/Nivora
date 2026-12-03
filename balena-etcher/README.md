@@ -6,6 +6,8 @@ ALT Linux p11 · x86_64
 
 ## Установка
 
+[Подключите Nivora](../.github/docs/installation.md#подключить-каталог) перед первой установкой.
+
 **Лицензия приложения** — [Apache-2.0](https://github.com/balena-io/etcher/blob/master/LICENSE).
 
 ```bash
@@ -16,4 +18,4 @@ sudo stplr install nivora/balena-etcher
 
 Откройте balenaEtcher из меню или выполните `balena-etcher`. Выберите образ и проверьте модель и объём целевого накопителя перед записью. Его содержимое будет перезаписано.
 
-[Подключение Nivora](../.github/docs/installation.md) · [Каталог приложений](../README.md)
+[Каталог приложений](../README.md)

@@ -6,6 +6,8 @@ ALT Linux p11 · x86_64
 
 ## Установка
 
+[Подключите Nivora](../.github/docs/installation.md#подключить-каталог) перед первой установкой.
+
 **Лицензия** — проприетарная. При интерактивной сборке Stapler предложит принять [условия Parsec](https://parsec.app/terms).
 
 ```bash
@@ -18,4 +20,4 @@ sudo stplr install nivora/parsec
 
 При создании нового профиля Nivora задаёт `client_immersive=2`, чтобы системные сочетания клавиш передавались на хост. Настройки существующего профиля читает и сохраняет сам Parsec. Для одного сеанса с локальными сочетаниями выполните `parsecd client_immersive=0`. Команда `PARSEC_NIVORA_IMMERSIVE=0 parsecd` запускает клиент с его штатными настройками. [Параметры Parsec](https://support.parsec.app/hc/en-us/articles/32381443626516-All-Advanced-Configuration-Options)
 
-[Подключение Nivora](../.github/docs/installation.md) · [Каталог приложений](../README.md)
+[Каталог приложений](../README.md)

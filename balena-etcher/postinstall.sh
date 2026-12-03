@@ -11,14 +11,15 @@ optional_refresh() {
 }
 
 sandbox=/usr/lib/balena-etcher/chrome-sandbox
-if [[ ! -f "$sandbox" ]]; then
-    echo "Ошибка: не найден Electron sandbox: ${sandbox}" >&2
+if [[ ! -f "$sandbox" || -L "$sandbox" ]] ||
+    [[ "$(stat -c '%u:%g' -- "$sandbox")" != '0:0' ]]; then
+    echo "Ошибка: Electron sandbox должен быть обычным файлом root:root: ${sandbox}" >&2
     exit 1
 fi
 # Maintainer scripts run as root, so probing unshare here says nothing about
 # whether the desktop user may create a user namespace. Keep Electron's
 # setuid helper enabled as the deterministic sandbox fallback for normal users.
-chmod 4755 "$sandbox"
+chmod 4755 -- "$sandbox"
 
 if command -v update-desktop-database >/dev/null 2>&1; then
     optional_refresh "desktop-базу" update-desktop-database -q /usr/share/applications

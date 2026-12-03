@@ -37,7 +37,20 @@ for path in ChatGPT codex-launcher browser_crashpad_handler LICENSES.chromium.ht
     touch "${app}/${path}"
 done
 printf 'profile chatgpt "/usr/lib/chatgpt/ChatGPT" { }\n' >"${deb_tree}/etc/apparmor.d/chatgpt"
-printf '[Desktop Entry]\nExec=/vendor/chatgpt\n' >"${deb_tree}/usr/share/applications/chatgpt.desktop"
+cat >"${deb_tree}/usr/share/applications/chatgpt.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=ChatGPT
+Name[ru]=ChatGPT
+Exec=/vendor/chatgpt %U
+StartupWMClass=VendorClass
+Actions=NewChat;
+
+[Desktop Action NewChat]
+Name=New Chat
+Name[ru]=Новый чат
+Exec=/vendor/chatgpt --new-chat
+DESKTOP
 cp "${package_dir}/"{LICENSE,com.openai.chatgpt.png,com.openai.chatgpt.metainfo.xml,patch-documents-dir.py} "$srcdir"
 python3 - "${app}/resources/app.asar" <<'PY'
 import hashlib
@@ -89,6 +102,7 @@ for fields in "${version} arm64" "0.0.1 amd64"; do
     fi
     grep -Fq "Expected ChatGPT ${version} for ${ARCH}" "${temp_dir}/error"
     [[ ! -e "${pkgdir}/usr" ]]
+    [[ -z "$(find "$srcdir" -maxdepth 1 -type d -name 'chatgpt-unpack.*' -print)" ]]
 done
 write_deb "$version" "$ARCH"
 
@@ -107,8 +121,21 @@ for path in libqt5_shim.so libqt6_shim.so node_modules/addon.musl.node node_modu
     [[ ! -e "${installed}/${path}" ]]
 done
 desktop="${pkgdir}/usr/share/applications/chatgpt.desktop"
-grep -Fqx 'Exec=/usr/bin/chatgpt %U' "$desktop"
-grep -Fqx 'StartupWMClass=Chatgpt' "$desktop"
+diff -u - "$desktop" <<'DESKTOP'
+[Desktop Entry]
+StartupWMClass=Chatgpt
+Exec=/usr/bin/chatgpt %U
+Type=Application
+Name=ChatGPT
+Name[ru]=ChatGPT
+Actions=NewChat;
+
+[Desktop Action NewChat]
+Name=New Chat
+Name[ru]=Новый чат
+Exec=/vendor/chatgpt --new-chat
+DESKTOP
+[[ -z "$(find "$srcdir" -maxdepth 1 -type d -name 'chatgpt-unpack.*' -print)" ]]
 cmp "${deb_tree}/etc/apparmor.d/chatgpt" "${pkgdir}/etc/apparmor.d/chatgpt"
 cmp "${srcdir}/com.openai.chatgpt.metainfo.xml" "${pkgdir}/usr/share/metainfo/com.openai.chatgpt.metainfo.xml"
 cmp "${srcdir}/LICENSE" "${pkgdir}/usr/share/licenses/chatgpt/LICENSE.nivora"

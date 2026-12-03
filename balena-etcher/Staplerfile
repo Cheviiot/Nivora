@@ -1,6 +1,6 @@
 name='balena-etcher'
 version='2.1.9'
-release=6
+release=7
 
 summary='Write OS images to USB drives and SD cards'
 summary_ru='Запись образов систем на USB-накопители и SD-карты'
@@ -52,31 +52,59 @@ scripts=(
 )
 
 package() {
-	unpack_dir="$(mktemp -d "${srcdir}/etcher-unpack.XXXXXX")" || return 1
-	cd "${unpack_dir}" || return 1
-	ar x "${srcdir}/balena-etcher.deb" || return 1
-	tar -xf data.tar.* || return 1
+	# Stapler runs the body of package() at shell top level.
+	stage_etcher_payload() {
+		local deb="$1" archive="$2" unpack_dir="$3" extracted desktop app_dir
+		extracted="${unpack_dir}/payload"
+		mkdir "${extracted}" || return 1
+		ar p "${deb}" "${archive}" >"${unpack_dir}/payload.tar" || return 1
+		tar -xf "${unpack_dir}/payload.tar" -C "${extracted}" || return 1
+		rm -- "${unpack_dir}/payload.tar" || return 1
 
-	app_dir="${pkgdir}/usr/lib/balena-etcher"
-	install -dm755 "${pkgdir}/usr/lib" "${pkgdir}/usr/bin"
-	mv -T usr/lib/balena-etcher "${app_dir}" || return 1
-	chmod 4755 "${app_dir}/chrome-sandbox"
-	chmod 755 "${app_dir}/balena-etcher" "${app_dir}/resources/etcher-util"
-	# Upstream's balenaEtcher symlink points to its CI workspace.
-	ln -sfn balena-etcher "${app_dir}/balenaEtcher"
-	ln -sfn ../lib/balena-etcher/balena-etcher "${pkgdir}/usr/bin/balena-etcher"
+		# Match the case-sensitive WM_CLASS while preserving desktop actions.
+		desktop="${extracted}/usr/share/applications/balena-etcher.desktop"
+		grep -Fxq '[Desktop Entry]' "${desktop}" || return 1
+		sed -i -E \
+			-e '/^\[Desktop Entry\]$/,/^\[/{ /^[[:blank:]]*StartupWMClass[[:blank:]]*=/d; }' \
+			-e '/^\[Desktop Entry\]$/a StartupWMClass=balenaEtcher' \
+			"${desktop}" || return 1
 
-	# Match the case-sensitive WM_CLASS used by the running window.
-	desktop_file="${pkgdir}/usr/share/applications/balena-etcher.desktop"
-	install -Dm644 usr/share/applications/balena-etcher.desktop "${desktop_file}"
-	sed -i '/^\[Desktop Entry\]$/a StartupWMClass=balenaEtcher' "${desktop_file}"
-	install -Dm644 usr/share/pixmaps/balena-etcher.png "${pkgdir}/usr/share/pixmaps/balena-etcher.png"
-	install -Dm644 "${srcdir}/balena-etcher.metainfo.xml" \
-		"${pkgdir}/usr/share/metainfo/balena-etcher.metainfo.xml"
+		app_dir="${pkgdir}/usr/lib/balena-etcher"
+		install -dm755 "${pkgdir}/usr/lib" "${pkgdir}/usr/bin" || return 1
+		mv -T "${extracted}/usr/lib/balena-etcher" "${app_dir}" || return 1
+		chmod 4755 "${app_dir}/chrome-sandbox" || return 1
+		chmod 755 "${app_dir}/balena-etcher" "${app_dir}/resources/etcher-util" || return 1
+		# Upstream's balenaEtcher symlink points to its CI workspace.
+		ln -sfn balena-etcher "${app_dir}/balenaEtcher" || return 1
+		ln -sfn ../lib/balena-etcher/balena-etcher "${pkgdir}/usr/bin/balena-etcher" || return 1
 
-	install-license "${srcdir}/LICENSE" "balena-etcher/LICENSE"
-	install-license "${unpack_dir}/usr/share/doc/balena-etcher/copyright" "balena-etcher/copyright"
-	install-license "${app_dir}/LICENSES.chromium.html" "balena-etcher/LICENSES.chromium.html"
+		install -Dm644 "${desktop}" "${pkgdir}/usr/share/applications/balena-etcher.desktop" || return 1
+		install -Dm644 "${extracted}/usr/share/pixmaps/balena-etcher.png" \
+			"${pkgdir}/usr/share/pixmaps/balena-etcher.png" || return 1
+		install -Dm644 "${srcdir}/balena-etcher.metainfo.xml" \
+			"${pkgdir}/usr/share/metainfo/balena-etcher.metainfo.xml" || return 1
+
+		install-license "${srcdir}/LICENSE" "balena-etcher/LICENSE" || return 1
+		install-license "${extracted}/usr/share/doc/balena-etcher/copyright" "balena-etcher/copyright" || return 1
+		install-license "${app_dir}/LICENSES.chromium.html" "balena-etcher/LICENSES.chromium.html"
+	}
+
+	package_etcher() {
+		local deb members archive unpack_dir status=0
+		deb="${srcdir}/balena-etcher.deb"
+		members="$(ar t "${deb}")" || return 1
+		archive="$(grep -E '^data[.]tar([.][[:alnum:]]+)?$' <<<"${members}")" || archive=''
+		if [[ -z "${archive}" || "${archive}" == *$'\n'* ]]; then
+			echo 'Expected exactly one data.tar member in the balenaEtcher DEB' >&2
+			return 1
+		fi
+
+		unpack_dir="$(mktemp -d "${srcdir}/balena-etcher-unpack.XXXXXX")" || return 1
+		stage_etcher_payload "${deb}" "${archive}" "${unpack_dir}" || status=$?
+		rm -r -- "${unpack_dir}" || return 1
+		return "$status"
+	}
+	package_etcher
 }
 
 files() {

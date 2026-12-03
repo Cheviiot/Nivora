@@ -1,6 +1,6 @@
 name='claude'
 version='18.19841.1'
-release=1
+release=2
 
 summary='Claude desktop app with Chat, Cowork, and Claude Code'
 summary_ru='Настольное приложение Claude с чатом, Cowork и Claude Code'
@@ -67,40 +67,65 @@ scripts=(
 )
 
 package() {
-	unpack_dir="$(mktemp -d "${srcdir}/claude-unpack.XXXXXX")" || return 1
-	cd "${unpack_dir}" || return 1
-	ar x "${srcdir}/claude-desktop.deb" || return 1
-	tar -xf data.tar.* || return 1
+	# Stapler runs the body of package() at shell top level.
+	stage_claude_payload() {
+		local deb="$1" archive="$2" unpack_dir="$3" extracted desktop app_dir icon_name license_file
+		extracted="${unpack_dir}/payload"
+		mkdir "${extracted}" || return 1
+		ar p "${deb}" "${archive}" >"${unpack_dir}/payload.tar" || return 1
+		tar -xf "${unpack_dir}/payload.tar" -C "${extracted}" || return 1
+		rm -- "${unpack_dir}/payload.tar" || return 1
 
-	app_dir="${pkgdir}/usr/lib/claude-desktop"
-	install -dm755 "${pkgdir}/usr/lib" "${pkgdir}/usr/bin"
-	mv -T usr/lib/claude-desktop "${app_dir}" || return 1
-	chmod 4755 "${app_dir}/chrome-sandbox"
-	chmod 755 \
-		"${app_dir}/claude-desktop" \
-		"${app_dir}/resources/chrome-native-host" \
-		"${app_dir}/resources/cowork-linux-helper" \
-		"${app_dir}/resources/virtiofsd"
-	ln -sfn /usr/lib/claude-desktop/claude-desktop "${pkgdir}/usr/bin/claude-desktop"
-	for icon_name in TrayIconLinux.png TrayIconLinux-Dark.png; do
-		install -Dm644 "${srcdir}/claude-tray-orange.png" "${app_dir}/resources/${icon_name}"
-	done
+		desktop="${extracted}/usr/share/applications/com.anthropic.Claude.desktop"
+		grep -Fxq '[Desktop Entry]' "${desktop}" || return 1
+		sed -i -E \
+			-e '/^\[Desktop Entry\]$/,/^\[/{ /^[[:blank:]]*(Name(\[ru\])?|Categories)[[:blank:]]*=/d; }' \
+			-e '/^\[Desktop Entry\]$/a Name=Claude\nName[ru]=Claude\nCategories=Development;' \
+			"${desktop}" || return 1
 
-	install -dm755 "${pkgdir}/usr/share"
-	cp -a usr/share/applications usr/share/icons "${pkgdir}/usr/share/"
-	sed -i \
-		-e '0,/^Name=/{s/^Name=.*/Name=Claude\nName[ru]=Claude/}' \
-		-e 's/^Categories=.*/Categories=Development;/' \
-		"${pkgdir}/usr/share/applications/com.anthropic.Claude.desktop" || return 1
-	install -Dm644 "${srcdir}/com.anthropic.Claude.metainfo.xml" \
-		"${pkgdir}/usr/share/metainfo/com.anthropic.Claude.metainfo.xml"
+		app_dir="${pkgdir}/usr/lib/claude-desktop"
+		install -dm755 "${pkgdir}/usr/lib" "${pkgdir}/usr/bin" || return 1
+		mv -T "${extracted}/usr/lib/claude-desktop" "${app_dir}" || return 1
+		chmod 4755 "${app_dir}/chrome-sandbox" || return 1
+		chmod 755 \
+			"${app_dir}/claude-desktop" \
+			"${app_dir}/resources/chrome-native-host" \
+			"${app_dir}/resources/cowork-linux-helper" \
+			"${app_dir}/resources/virtiofsd" || return 1
+		ln -sfn /usr/lib/claude-desktop/claude-desktop "${pkgdir}/usr/bin/claude-desktop" || return 1
+		for icon_name in TrayIconLinux.png TrayIconLinux-Dark.png; do
+			install -Dm644 "${srcdir}/claude-tray-orange.png" "${app_dir}/resources/${icon_name}" || return 1
+		done
 
-	install-license "${srcdir}/LICENSE" "claude/LICENSE.nivora"
-	install-license "${unpack_dir}/usr/share/doc/claude-desktop/copyright" "claude/copyright"
-	install-license "${app_dir}/LICENSES.chromium.html" "claude/LICENSES.chromium.html"
-	for license_file in virtiofsd.LICENSE-APACHE virtiofsd.LICENSE-BSD-3-Clause; do
-		install-license "${app_dir}/resources/${license_file}" "claude/${license_file}"
-	done
+		install -dm755 "${pkgdir}/usr/share" || return 1
+		cp -a "${extracted}/usr/share/applications" "${extracted}/usr/share/icons" "${pkgdir}/usr/share/" || return 1
+		install -Dm644 "${srcdir}/com.anthropic.Claude.metainfo.xml" \
+			"${pkgdir}/usr/share/metainfo/com.anthropic.Claude.metainfo.xml" || return 1
+
+		install-license "${srcdir}/LICENSE" "claude/LICENSE.nivora" || return 1
+		install-license "${extracted}/usr/share/doc/claude-desktop/copyright" "claude/copyright" || return 1
+		install-license "${app_dir}/LICENSES.chromium.html" "claude/LICENSES.chromium.html" || return 1
+		for license_file in virtiofsd.LICENSE-APACHE virtiofsd.LICENSE-BSD-3-Clause; do
+			install-license "${app_dir}/resources/${license_file}" "claude/${license_file}" || return 1
+		done
+	}
+
+	package_claude() {
+		local deb members archive unpack_dir status=0
+		deb="${srcdir}/claude-desktop.deb"
+		members="$(ar t "${deb}")" || return 1
+		archive="$(grep -E '^data[.]tar([.][[:alnum:]]+)?$' <<<"${members}")" || archive=''
+		if [[ -z "${archive}" || "${archive}" == *$'\n'* ]]; then
+			echo 'Expected exactly one data.tar member in the Claude DEB' >&2
+			return 1
+		fi
+
+		unpack_dir="$(mktemp -d "${srcdir}/claude-desktop-unpack.XXXXXX")" || return 1
+		stage_claude_payload "${deb}" "${archive}" "${unpack_dir}" || status=$?
+		rm -r -- "${unpack_dir}" || return 1
+		return "$status"
+	}
+	package_claude
 }
 
 files() {

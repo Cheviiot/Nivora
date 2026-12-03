@@ -1,6 +1,6 @@
 name='parsec'
 version='150-104a'
-release=17
+release=18
 # SHA-256 of the final HTTP ETag for the versionless upstream DEB.
 source_fingerprint='1bdf98c2922f6cb3fbab46afd9a5609f6fae2b2136d3b573c6589b83b364ce37'
 
@@ -49,7 +49,7 @@ sources=(
 )
 checksums=(
 	'sha256:c8a4407713d72dcb1c59f082977e81e1b9e8ffd679d0666882cde4c8a0821dd2'
-	'sha256:c3c6f25bac90d87414d38f248f5b94f7cefd468b48d100f669b6ddc52c094a1d'
+	'sha256:98b78271052fb55cf63a77a4d38b1b79605a9ec060dc267be62dfc2111deeaf1'
 	'sha256:47e645b5635b79fc4744884668b2c43cd32ea0b236fb528640c3ac9076504677'
 	'sha256:481f43da8d43361557ff93d5020cf78c8977a933045851bca7d45d0d34402f34'
 )
@@ -60,25 +60,42 @@ scripts=(
 )
 
 package() {
-	unpack_dir="$(mktemp -d "${srcdir}/parsec.XXXXXX")" || return 1
-	cd "${unpack_dir}" || return 1
-	ar x "${srcdir}/parsec.deb" || return 1
-	tar -xf data.tar.* || return 1
+	stage_parsec_payload() {
+		local deb="$1" archive="$2" unpack_dir="$3" desktop_file
+		ar p "${deb}" "${archive}" >"${unpack_dir}/payload.tar" || return 1
+		tar --no-same-owner --no-same-permissions -xf "${unpack_dir}/payload.tar" -C "${unpack_dir}" || return 1
 
-	install -Dm755 usr/bin/parsecd "${pkgdir}/usr/lib/parsec/parsecd"
-	install -Dm755 "${srcdir}/parsecd-wrapper" "${pkgdir}/usr/bin/parsecd"
-	install -dm755 "${pkgdir}/usr/share"
-	mv usr/share/parsec "${pkgdir}/usr/share/"
+		install -Dm755 "${unpack_dir}/usr/bin/parsecd" "${pkgdir}/usr/lib/parsec/parsecd" || return 1
+		install -Dm755 "${srcdir}/parsecd-wrapper" "${pkgdir}/usr/bin/parsecd" || return 1
+		install -dm755 "${pkgdir}/usr/share" || return 1
+		cp -a "${unpack_dir}/usr/share/parsec" "${pkgdir}/usr/share/" || return 1
 
-	desktop_file="${pkgdir}/usr/share/applications/parsecd.desktop"
-	install -Dm644 usr/share/applications/parsecd.desktop "${desktop_file}"
-	sed -i 's/^Categories=.*/Categories=Network;RemoteAccess;/' "${desktop_file}"
-	install -Dm644 usr/share/icons/hicolor/256x256/apps/parsecd.png \
-		"${pkgdir}/usr/share/icons/hicolor/256x256/apps/parsecd.png"
-	install -Dm644 "${srcdir}/parsecd.metainfo.xml" \
-		"${pkgdir}/usr/share/metainfo/parsecd.metainfo.xml"
+		desktop_file="${pkgdir}/usr/share/applications/parsecd.desktop"
+		install -Dm644 "${unpack_dir}/usr/share/applications/parsecd.desktop" "${desktop_file}" || return 1
+		sed -i 's/^Categories=.*/Categories=Network;RemoteAccess;/' "${desktop_file}" || return 1
+		install -Dm644 "${unpack_dir}/usr/share/icons/hicolor/256x256/apps/parsecd.png" \
+			"${pkgdir}/usr/share/icons/hicolor/256x256/apps/parsecd.png" || return 1
+		install -Dm644 "${srcdir}/parsecd.metainfo.xml" \
+			"${pkgdir}/usr/share/metainfo/parsecd.metainfo.xml" || return 1
+		install-license "${srcdir}/LICENSE" 'parsec/LICENSE.nivora'
+	}
 
-	install-license "${srcdir}/LICENSE" 'parsec/LICENSE.nivora'
+	package_parsec() {
+		local deb members archive unpack_dir status=0
+		deb="${srcdir}/parsec.deb"
+		members="$(ar t "${deb}")" || return 1
+		archive="$(grep -E '^data[.]tar([.][[:alnum:]]+)?$' <<<"${members}")" || archive=''
+		if [[ -z "${archive}" || "${archive}" == *$'\n'* ]]; then
+			echo 'Expected exactly one data.tar member in the Parsec DEB' >&2
+			return 1
+		fi
+
+		unpack_dir="$(mktemp -d "${srcdir}/parsec-unpack.XXXXXX")" || return 1
+		stage_parsec_payload "${deb}" "${archive}" "${unpack_dir}" || status=$?
+		rm -r -- "${unpack_dir}" || return 1
+		return "$status"
+	}
+	package_parsec
 }
 
 files() {

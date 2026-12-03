@@ -16,6 +16,6 @@ sudo stplr install nivora/parsec
 
 Откройте **Parsec** из меню или выполните `parsecd`, войдите в аккаунт и выберите доступный компьютер.
 
-Если в профиле ещё не выбран режим клавиатуры, Nivora задаёт `client_immersive=2`, чтобы системные сочетания клавиш передавались на хост. Для одного сеанса с локальными сочетаниями выполните `parsecd client_immersive=0`. Команда `PARSEC_NIVORA_IMMERSIVE=0 parsecd` запускает клиент с настройками самого Parsec, включая уже сохранённый выбор. [Параметры Parsec](https://support.parsec.app/hc/en-us/articles/32381443626516-All-Advanced-Configuration-Options)
+При создании нового профиля Nivora задаёт `client_immersive=2`, чтобы системные сочетания клавиш передавались на хост. Настройки существующего профиля читает и сохраняет сам Parsec. Для одного сеанса с локальными сочетаниями выполните `parsecd client_immersive=0`. Команда `PARSEC_NIVORA_IMMERSIVE=0 parsecd` запускает клиент с его штатными настройками. [Параметры Parsec](https://support.parsec.app/hc/en-us/articles/32381443626516-All-Advanced-Configuration-Options)
 
 [Подключение Nivora](../.github/docs/installation.md) · [Каталог приложений](../README.md)

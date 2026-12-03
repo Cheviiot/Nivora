@@ -1,6 +1,6 @@
 name='pineconemc'
 version='11.1.2'
-release=5
+release=6
 
 summary='Minecraft launcher based on Prism Launcher'
 summary_ru='Лаунчер Minecraft на основе Prism Launcher'
@@ -59,30 +59,42 @@ scripts=(
 )
 
 package() {
-	payload="${pkgdir}/opt/pineconemc"
-	install -dm755 "${payload}" "${pkgdir}/usr/bin"
-	tar --no-same-owner --no-same-permissions -xzf "${srcdir}/pineconemc.tar.gz" -C "${payload}" || return 1
+	package_pineconemc() {
+		local payload="${pkgdir}/opt/pineconemc"
+		local system_share="${pkgdir}/usr/share"
+		local launcher=/opt/pineconemc/bin/elyprismlauncher
+		local desktop="${pkgdir}/usr/share/applications/io.github.elyprismlauncher.ElyPrismLauncher.desktop"
+		local metadata='io.github.elyprismlauncher.ElyPrismLauncher.metainfo.xml'
+		local mime='io.github.elyprismlauncher.ElyPrismLauncher.xml'
 
-	# The portable flag redirects user data into /opt. The helper enables upstream updates.
-	rm -f "${payload}/portable.txt" "${payload}/bin/elyprismlauncher_updater"
-	chmod 755 "${payload}/bin/elyprismlauncher"
-	ln -sf /opt/pineconemc/bin/elyprismlauncher "${pkgdir}/usr/bin/elyprismlauncher"
-	ln -sf /opt/pineconemc/bin/elyprismlauncher "${pkgdir}/usr/bin/pineconemc"
+		install -dm755 "${payload}" "${pkgdir}/usr/bin" "${system_share}/icons" || return 1
+		tar --no-same-owner --no-same-permissions -xzf "${srcdir}/pineconemc.tar.gz" -C "${payload}" || return 1
+		if [[ ! -f "${pkgdir}${launcher}" || ! -s "${pkgdir}${launcher}" || -L "${pkgdir}${launcher}" ]]; then
+			echo 'PineconeMC archive does not contain the launcher executable' >&2
+			return 1
+		fi
 
-	desktop_file="${pkgdir}/usr/share/applications/io.github.elyprismlauncher.ElyPrismLauncher.desktop"
-	install -Dm644 "${payload}/share/applications/${appstream_app_id}.desktop" "${desktop_file}"
-	sed -i 's/^Categories=.*/Categories=Game;/' "${desktop_file}"
-	cp -a "${payload}/share/icons" "${pkgdir}/usr/share/icons"
-	install -Dm644 "${payload}/share/mime/packages/${appstream_app_id}.xml" \
-		"${pkgdir}/usr/share/mime/packages/${appstream_app_id}.xml"
-	install -Dm644 "${payload}/share/man/man6/elyprismlauncher.6" \
-		"${pkgdir}/usr/share/man/man6/elyprismlauncher.6"
+		# Let PineconeMC keep user data outside /opt and leave updates to Stapler.
+		rm -f "${payload}/portable.txt" "${payload}/bin/elyprismlauncher_updater" || return 1
+		chmod 755 "${pkgdir}${launcher}" || return 1
+		ln -sfn "${launcher}" "${pkgdir}/usr/bin/elyprismlauncher" || return 1
+		ln -sfn "${launcher}" "${pkgdir}/usr/bin/pineconemc" || return 1
 
-	# The portable archive still describes Prism Launcher. Ship the PineconeMC catalog entry.
-	rm -f "${payload}/share/metainfo/${appstream_app_id}.metainfo.xml"
-	install -Dm644 "${srcdir}/${appstream_app_id}.metainfo.xml" \
-		"${pkgdir}/usr/share/metainfo/io.github.elyprismlauncher.ElyPrismLauncher.metainfo.xml"
-	install-license "${srcdir}/LICENSE" 'pineconemc/LICENSE.nivora'
+		install -Dm644 "${payload}/share/applications/${desktop##*/}" "${desktop}" || return 1
+		sed -i 's/^Categories=.*/Categories=Game;/' "${desktop}" || return 1
+		cp -a "${payload}/share/icons/." "${system_share}/icons/" || return 1
+		install -Dm644 "${payload}/share/mime/packages/${mime}" \
+			"${system_share}/mime/packages/${mime}" || return 1
+		install -Dm644 "${payload}/share/man/man6/elyprismlauncher.6" \
+			"${system_share}/man/man6/elyprismlauncher.6" || return 1
+
+		# The upstream archive still contains the Prism Launcher catalog entry.
+		rm -f "${payload}/share/metainfo/${metadata}" || return 1
+		install -Dm644 "${srcdir}/${metadata}" \
+			"${system_share}/metainfo/${metadata}" || return 1
+		install-license "${srcdir}/LICENSE" 'pineconemc/LICENSE.nivora'
+	}
+	package_pineconemc
 }
 
 files() {

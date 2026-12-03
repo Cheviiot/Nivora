@@ -16,7 +16,8 @@ mkdir -p "${archive_root}/bin" \
     "${archive_root}/share/metainfo" \
     "${archive_root}/share/mime/packages" \
     "${archive_root}/share/man/man6" \
-    "${archive_root}/share/icons/hicolor/scalable/apps" "$srcdir" "$pkgdir"
+    "${archive_root}/share/icons/hicolor/scalable/apps" "$srcdir" "${pkgdir}/usr/share/icons"
+printf 'sentinel\n' >"${pkgdir}/usr/share/icons/existing"
 
 printf '#!/bin/sh\nexit 0\n' >"${archive_root}/bin/elyprismlauncher"
 install -m755 "${archive_root}/bin/elyprismlauncher" "${archive_root}/bin/elyprismlauncher_updater"
@@ -123,5 +124,20 @@ desktop = (payload / "usr/share/applications" / f"{component_id}.desktop").read_
 assert "Categories=Game;\n" in desktop
 assert (payload / "usr/share/icons/hicolor/scalable/apps" / f"{component_id}.svg").is_file()
 PY
+
+[[ -f "${pkgdir}/usr/share/icons/existing" ]]
+[[ ! -d "${pkgdir}/usr/share/icons/icons" ]]
+
+# Call the recipe from an error handler so bash -e cannot conceal missing
+# error propagation in a sequence that would otherwise install the metadata.
+rm -- "${archive_root}/bin/elyprismlauncher"
+tar -czf "${srcdir}/pineconemc.tar.gz" -C "$archive_root" .
+pkgdir="${fixture}/package-without-launcher"
+if package 2>"${fixture}/error"; then
+    echo 'PineconeMC accepted an archive without the launcher' >&2
+    exit 1
+fi
+grep -Fq "PineconeMC archive does not contain the launcher executable" "${fixture}/error"
+[[ ! -L "${pkgdir}/usr/bin/pineconemc" ]]
 
 echo 'OK: PineconeMC ships its catalog identity, launcher aliases and no portable updater'

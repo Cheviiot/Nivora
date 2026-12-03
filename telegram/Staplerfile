@@ -1,6 +1,6 @@
 name='telegram'
 version='7.4.7'
-release=1
+release=2
 
 summary='Desktop messaging with chat synchronization'
 summary_ru='Настольный мессенджер с синхронизацией переписки'
@@ -65,23 +65,32 @@ scripts=(
 )
 
 package() {
-	executable='/opt/telegram-desktop/Telegram'
-	install -dm755 "${pkgdir}/opt/telegram-desktop" "${pkgdir}/usr/bin"
-	tar -xJOf tsetup.tar.xz Telegram/Telegram >"${pkgdir}${executable}"
-	chmod 0755 "${pkgdir}${executable}"
-	ln -sfn "${executable}" "${pkgdir}/usr/bin/telegram-desktop"
+	package_telegram() {
+		local executable='/opt/telegram-desktop/Telegram'
+		local system_share="${pkgdir}/usr/share"
 
-	# Register the packaged executable with Telegram's external updater interface.
-	# This also keeps its Wayland app ID aligned with our desktop entry.
-	install -Dm644 /dev/stdin "${pkgdir}/opt/telegram-desktop/externalupdater.d/nivora" <<<"${executable}"
+		install -dm755 "${pkgdir}${executable%/*}" "${pkgdir}/usr/bin" || return 1
+		# Take only the Telegram binary from the archive. Stapler owns updates.
+		if ! tar -xJOf "${srcdir}/tsetup.tar.xz" Telegram/Telegram >"${pkgdir}${executable}" \
+			|| [[ ! -s "${pkgdir}${executable}" ]]; then
+			echo 'Telegram archive does not contain the Telegram binary' >&2
+			return 1
+		fi
+		chmod 0755 "${pkgdir}${executable}" || return 1
+		ln -sfn "${executable}" "${pkgdir}/usr/bin/telegram-desktop" || return 1
 
-	install-desktop org.telegram.desktop.desktop
-	test -f "${pkgdir}/usr/share/applications/org.telegram.desktop.desktop"
-	install -Dm644 org.telegram.desktop.png \
-		"${pkgdir}/usr/share/icons/hicolor/256x256/apps/org.telegram.desktop.png"
-	install -Dm644 org.telegram.desktop.metainfo.xml \
-		"${pkgdir}/usr/share/metainfo/org.telegram.desktop.metainfo.xml"
-	install-license LICENSE 'telegram/LICENSE.nivora'
+		# Register the packaged executable and keep its Wayland app ID aligned
+		# with the desktop entry.
+		install -Dm644 /dev/stdin "${pkgdir}${executable%/*}/externalupdater.d/nivora" <<<"${executable}" || return 1
+		install-desktop "${srcdir}/org.telegram.desktop.desktop" || return 1
+		test -f "${pkgdir}/usr/share/applications/org.telegram.desktop.desktop" || return 1
+		install -Dm644 "${srcdir}/org.telegram.desktop.png" \
+			"${system_share}/icons/hicolor/256x256/apps/org.telegram.desktop.png" || return 1
+		install -Dm644 "${srcdir}/org.telegram.desktop.metainfo.xml" \
+			"${system_share}/metainfo/org.telegram.desktop.metainfo.xml" || return 1
+		install-license "${srcdir}/LICENSE" 'telegram/LICENSE.nivora'
+	}
+	package_telegram
 }
 
 files() {

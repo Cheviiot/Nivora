@@ -51,7 +51,7 @@ checksums=(
 	'sha256:a415d936e682172e9309bac93617ff5c885803cc8aef187bb82ce27b1e049ab9'
 	'sha256:957ab13288c26cc4bca3de59e1b6402a2b5c00c776245e3b1a3d3ad25ed32885'
 	'sha256:473b6dc66930847fa137b44bdf675dfaca324467319acaac45b320892d79a64a'
-	'sha256:fc5eb0c847c8eaf3fed166c58e6ebfb6d20fae0060dc7b22c4ebedcfd8f02aa0'
+	'sha256:8ec9c51acc82c9746ba85f34850d1b1c5ba529cafd00c4671d4e8235f0f2bf2e'
 	'sha256:a172c36f986e7396b1359563eee943b9fa4529a1e31f0eeca80d6f5a768cc611'
 	'sha256:b75b3b2cebf96f42157735de9eb013172742f7f7daad463f37737c4bd6131ca3'
 	'sha256:c6dafe87410cdf6ab0dfe59fc3c6602307b7ee2e4710d19470d40798355ee403'
@@ -70,7 +70,7 @@ checksums_arm64=(
 	'sha256:07bd5466f62cb85345091ad085c60395497b2160ec849d9b185b877e3ed58e90'
 	'sha256:957ab13288c26cc4bca3de59e1b6402a2b5c00c776245e3b1a3d3ad25ed32885'
 	'sha256:473b6dc66930847fa137b44bdf675dfaca324467319acaac45b320892d79a64a'
-	'sha256:fc5eb0c847c8eaf3fed166c58e6ebfb6d20fae0060dc7b22c4ebedcfd8f02aa0'
+	'sha256:8ec9c51acc82c9746ba85f34850d1b1c5ba529cafd00c4671d4e8235f0f2bf2e'
 	'sha256:a172c36f986e7396b1359563eee943b9fa4529a1e31f0eeca80d6f5a768cc611'
 	'sha256:b75b3b2cebf96f42157735de9eb013172742f7f7daad463f37737c4bd6131ca3'
 	'sha256:c6dafe87410cdf6ab0dfe59fc3c6602307b7ee2e4710d19470d40798355ee403'
@@ -95,7 +95,7 @@ package() {
 		echo 'Expected one Antigravity payload directory in the archive' >&2
 		return 1
 	fi
-	python3 "${srcdir}/validate-payload.py" "${roots[0]}" "${version}" || return 1
+	python3 "${srcdir}/validate-payload.py" "${roots[0]}" "${version}" "${ARCH}" || return 1
 
 	app_dir="${pkgdir}/opt/antigravity"
 	install -dm755 "${pkgdir}/opt"

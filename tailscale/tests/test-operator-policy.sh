@@ -52,4 +52,48 @@ grep -Fq 'sudo tailscale up' "$user_guide"
 # Upgrades must not re-enable a unit the user switched off.
 grep -Fq 'try-restart' "$postinstall"
 
-echo 'OK: оператор не назначается из хука, порядок входа задокументирован'
+# Run the real hooks with an isolated systemd check and a fake systemctl.
+# FD 4 keeps the recorded commands visible when the hook redirects output.
+run_hook() {
+    local manager_dir="$1" status="$2" hook="$3"
+    shift 3
+    # shellcheck disable=SC2016 # Expanded by the test hook after substitution.
+    TEST_SYSTEMD_DIR="$manager_dir" TEST_SYSTEMCTL_STATUS="$status" \
+        bash -c '
+            systemctl() {
+                printf "systemctl %s\n" "$*" >&4
+                return "$TEST_SYSTEMCTL_STATUS"
+            }
+            source /dev/fd/3
+        ' tailscale-hook "$@" \
+        3< <(sed 's@/run/systemd/system@${TEST_SYSTEMD_DIR}@g' "$hook") 4>&1
+}
+
+for status in 0 1; do
+    output="$(run_hook "$package_dir" "$status" "$postinstall" 1 2>&1)"
+    grep -Fxq 'systemctl enable --now tailscaled.service' <<<"$output"
+    grep -Fxq 'Tailscale установлен.' <<<"$output"
+    if [[ "$status" == 1 ]]; then
+        grep -Fq 'не удалось включить tailscaled.service' <<<"$output"
+    fi
+done
+# A file at the detection path stands in for an offline installation.
+output="$(run_hook "$postinstall" 0 "$postinstall" 1 2>&1)"
+grep -Fxq 'Tailscale установлен.' <<<"$output"
+if grep -Fq 'systemctl enable --now tailscaled.service' <<<"$output"; then
+    echo 'Хук попытался запустить службу без systemd' >&2
+    exit 1
+fi
+
+preremove="${package_dir}/preremove.sh"
+output="$(run_hook "$package_dir" 0 "$preremove" 0)"
+expected=$'systemctl --no-reload disable tailscaled.service\nsystemctl stop tailscaled.service'
+[[ "$output" == "$expected" ]]
+for count in 1 2 upgrade; do
+    output="$(run_hook "$package_dir" 0 "$preremove" "$count")"
+    [[ -z "$output" ]]
+done
+output="$(run_hook "$package_dir" 0 "$preremove")"
+[[ -z "$output" ]]
+
+echo 'OK: Tailscale сохраняет порядок входа и управляет службой по состоянию RPM'

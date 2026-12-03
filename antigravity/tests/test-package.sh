@@ -49,6 +49,8 @@ import tarfile
 from pathlib import Path
 
 directory, architecture, scenario, version = sys.argv[1:]
+if scenario == "foreign-architecture":
+    architecture = {"amd64": "arm64", "arm64": "amd64"}[architecture]
 root = "Antigravity-x64" if architecture == "amd64" else "Antigravity-arm64"
 machine = 62 if architecture == "amd64" else 183
 if scenario == "wrong-machine":
@@ -211,11 +213,12 @@ stage() (
         srcdir=$2
         pkgdir=$3
         upstream_hub=$4
+        ARCH=$6
         # This source is deliberately outside every shell function.
         # shellcheck disable=SC1090
         source "$5"
     ' antigravity-package-body "${package_dir}/Staplerfile" \
-        "$srcdir" "$pkgdir" "$upstream_hub" "$package_body"
+        "$srcdir" "$pkgdir" "$upstream_hub" "$package_body" "$architecture"
     files >"${temp_dir}/${scenario}-${architecture}/manifest"
 )
 
@@ -274,19 +277,31 @@ assert set(manifest) == actual_files, (actual_files - set(manifest), set(manifes
 PY
 done
 
-for scenario in wrong-hub wrong-version wrong-name wrong-product-name missing-product-name \
-    wrong-desktop-name missing-main wrong-machine wrong-sandbox-machine \
-    ambiguous-roots missing-sandbox broken-asar; do
-    # Running a function in an `if` suppresses errexit for its whole body;
-    # let the subshell's own errexit propagate the first rejected payload.
+reject_payload() {
+    local scenario="$1" architecture="$2" status
+    # Running a function in an `if` suppresses errexit for its whole body.
     set +e
-    stage "$scenario" amd64 >"${temp_dir}/${scenario}.log" 2>&1
+    stage "$scenario" "$architecture" >"${temp_dir}/${scenario}-${architecture}.log" 2>&1
     status=$?
     set -e
     if [[ "$status" -eq 0 ]]; then
-        echo "Antigravity unexpectedly accepted ${scenario}" >&2
+        echo "Antigravity unexpectedly accepted ${scenario} for ${architecture}" >&2
         exit 1
     fi
+}
+
+for scenario in wrong-hub wrong-version wrong-name wrong-product-name missing-product-name \
+    wrong-desktop-name missing-main wrong-machine wrong-sandbox-machine \
+    ambiguous-roots missing-sandbox broken-asar; do
+    reject_payload "$scenario" amd64
+done
+
+# The foreign archive root and both ELF files are individually valid and
+# agree with one another. Only the target requested by Stapler differs.
+for architecture in amd64 arm64; do
+    reject_payload foreign-architecture "$architecture"
+    grep -Fq "unexpected archive root for ${architecture}:" \
+        "${temp_dir}/foreign-architecture-${architecture}.log"
 done
 
 echo 'OK: Antigravity stages both architectures and rejects invalid upstream payloads'

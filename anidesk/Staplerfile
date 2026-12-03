@@ -1,6 +1,6 @@
 name='anidesk'
 version='0.0.1-beta.7'
-release=15
+release=16
 debian_version='0.0.1.beta.7'
 
 summary='Unofficial desktop client for Anixart'
@@ -57,31 +57,45 @@ scripts=(
 )
 
 package() {
-	cd "${srcdir}" || return 1
-	extracted="${srcdir}/extracted"
-	app_dir="${pkgdir}/usr/lib/anidesk"
-	mkdir -p "${extracted}"
-	ar x anidesk.deb || return 1
-	tar -xf data.tar.* -C "${extracted}" || return 1
+	# Stapler runs the body of package() at shell top level.
+	package_anidesk() (
+		local deb members archive unpack_dir extracted app_dir
+		deb="${srcdir}/anidesk.deb"
+		members="$(ar t "${deb}")" || return 1
+		archive="$(grep -E '^data[.]tar([.][[:alnum:]]+)?$' <<<"${members}")" || archive=''
+		if [[ -z "${archive}" || "${archive}" == *$'\n'* ]]; then
+			echo 'Expected exactly one data.tar member in the AniDesk DEB' >&2
+			return 1
+		fi
 
-	install -dm755 "${pkgdir}/usr/lib"
-	cp -a "${extracted}/usr/lib/anidesk" "${pkgdir}/usr/lib/" || return 1
-	chmod 4755 "${app_dir}/chrome-sandbox" || return 1
-	chmod 755 "${app_dir}/anidesk" || return 1
-	python3 patch-endpoint-setting.py "${app_dir}/resources/app.asar" || return 1
-	install -Dm755 anidesk-wrapper "${pkgdir}/usr/bin/anidesk"
+		unpack_dir="$(mktemp -d "${srcdir}/anidesk-unpack.XXXXXX")" || return 1
+		trap 'find "${unpack_dir}" -mindepth 1 -delete; rmdir "${unpack_dir}"' EXIT
+		extracted="${unpack_dir}/payload"
+		mkdir "${extracted}" || return 1
+		ar p "${deb}" "${archive}" >"${unpack_dir}/payload.tar" || return 1
+		tar -xf "${unpack_dir}/payload.tar" -C "${extracted}" || return 1
 
-	install -dm755 "${pkgdir}/usr/share"
-	cp -a "${extracted}/usr/share/applications" "${extracted}/usr/share/doc" \
-		"${extracted}/usr/share/pixmaps" "${pkgdir}/usr/share/" || return 1
-	test -f "${pkgdir}/usr/share/applications/anidesk.desktop" || return 1
-	install -Dm644 anidesk.png "${pkgdir}/usr/share/pixmaps/anidesk.png"
-	install -Dm644 anidesk.png "${pkgdir}/usr/share/icons/hicolor/256x256/apps/anidesk.png"
-	install -Dm644 anidesk.metainfo.xml "${pkgdir}/usr/share/metainfo/anidesk.metainfo.xml"
+		app_dir="${pkgdir}/usr/lib/anidesk"
+		install -dm755 "${pkgdir}/usr/lib" || return 1
+		cp -a "${extracted}/usr/lib/anidesk" "${pkgdir}/usr/lib/" || return 1
+		chmod 4755 "${app_dir}/chrome-sandbox" || return 1
+		chmod 755 "${app_dir}/anidesk" || return 1
+		python3 "${srcdir}/patch-endpoint-setting.py" "${app_dir}/resources/app.asar" || return 1
+		install -Dm755 "${srcdir}/anidesk-wrapper" "${pkgdir}/usr/bin/anidesk" || return 1
 
-	install-license LICENSE "anidesk/LICENSE.nivora"
-	install-license "${app_dir}/LICENSES.chromium.html" "anidesk/LICENSES.chromium.html"
-	install-license "${extracted}/usr/share/doc/anidesk/copyright" "anidesk/LICENSE.electron"
+		install -dm755 "${pkgdir}/usr/share" || return 1
+		cp -a "${extracted}/usr/share/applications" "${extracted}/usr/share/doc" \
+			"${extracted}/usr/share/pixmaps" "${pkgdir}/usr/share/" || return 1
+		test -f "${pkgdir}/usr/share/applications/anidesk.desktop" || return 1
+		install -Dm644 "${srcdir}/anidesk.png" "${pkgdir}/usr/share/pixmaps/anidesk.png" || return 1
+		install -Dm644 "${srcdir}/anidesk.png" "${pkgdir}/usr/share/icons/hicolor/256x256/apps/anidesk.png" || return 1
+		install -Dm644 "${srcdir}/anidesk.metainfo.xml" "${pkgdir}/usr/share/metainfo/anidesk.metainfo.xml" || return 1
+
+		install-license "${srcdir}/LICENSE" "anidesk/LICENSE.nivora" || return 1
+		install-license "${app_dir}/LICENSES.chromium.html" "anidesk/LICENSES.chromium.html" || return 1
+		install-license "${extracted}/usr/share/doc/anidesk/copyright" "anidesk/LICENSE.electron"
+	)
+	package_anidesk
 }
 
 files() {

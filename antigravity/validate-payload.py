@@ -9,10 +9,15 @@ import sys
 from pathlib import Path, PurePosixPath
 
 
-def validate(payload: Path, expected_version: str) -> None:
-    machines = {"Antigravity-x64": 62, "Antigravity-arm64": 183}
-    if payload.name not in machines:
-        raise ValueError(f"unexpected archive root: {payload.name}")
+def validate(payload: Path, expected_version: str, architecture: str) -> None:
+    targets = {"amd64": ("Antigravity-x64", 62), "arm64": ("Antigravity-arm64", 183)}
+    if architecture not in targets:
+        raise ValueError(f"unsupported target architecture: {architecture}")
+    expected_root, expected_machine = targets[architecture]
+    if payload.name != expected_root:
+        raise ValueError(
+            f"unexpected archive root for {architecture}: {payload.name}, expected {expected_root}"
+        )
 
     for filename in ("antigravity", "chrome-sandbox"):
         with (payload / filename).open("rb") as stream:
@@ -20,8 +25,8 @@ def validate(payload: Path, expected_version: str) -> None:
         if len(elf) != 20 or elf[:6] != b"\x7fELF\x02\x01":
             raise ValueError(f"{filename} is not a little-endian ELF64 binary")
         machine = struct.unpack_from("<H", elf, 18)[0]
-        if machine != machines[payload.name]:
-            raise ValueError(f"{filename} architecture does not match {payload.name}")
+        if machine != expected_machine:
+            raise ValueError(f"{filename} architecture does not match {architecture}")
 
     for filename in ("LICENSE.electron.txt", "LICENSES.chromium.html"):
         if not (payload / filename).is_file() or not (payload / filename).stat().st_size:
@@ -91,11 +96,11 @@ def validate(payload: Path, expected_version: str) -> None:
 
 
 def main() -> int:
-    if len(sys.argv) != 3:
-        print("usage: validate-payload.py PAYLOAD VERSION", file=sys.stderr)
+    if len(sys.argv) != 4:
+        print("usage: validate-payload.py PAYLOAD VERSION ARCH", file=sys.stderr)
         return 2
     try:
-        validate(Path(sys.argv[1]), sys.argv[2])
+        validate(Path(sys.argv[1]), sys.argv[2], sys.argv[3])
     except (OSError, ValueError, KeyError, TypeError, struct.error) as error:
         print(f"Antigravity payload validation failed: {error}", file=sys.stderr)
         return 1

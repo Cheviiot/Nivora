@@ -1,13 +1,43 @@
 #!/bin/bash
-
 set -euo pipefail
 
-new_version="${1:?new version is required}"
-package_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-staplerfile="${package_dir}/Staplerfile"
+[[ "$#" -eq 1 && "$1" =~ ^[0-9][0-9A-Za-z.+_~-]*$ ]] || {
+    echo 'usage: anidesk/.stapler/update-run <version>' >&2
+    exit 2
+}
+new_version="$1"
 debian_version="${new_version/-beta./.beta.}"
+package_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+repo_root="$(cd "${package_dir}/.." && pwd)"
+staplerfile="${package_dir}/Staplerfile"
+stplr_spec_command="${STPLR_SPEC_COMMAND:-stplr-spec}"
 
-stplr-spec set-field --path "$staplerfile" version "$new_version"
-stplr-spec set-field --path "$staplerfile" release 1
-stplr-spec set-field --path "$staplerfile" debian_version "$debian_version"
-stplr-spec update-checksums --path "$staplerfile"
+PACKAGE_UPDATES_LIB_ONLY=1
+# shellcheck source=.github/tools/package_updates.sh
+source "${repo_root}/.github/tools/package_updates.sh"
+
+original_checksum="$(sha256sum "$staplerfile")"
+current="$("$stplr_spec_command" get-field --path "$staplerfile" version)"
+if [[ "$current" == "$new_version" ]]; then
+    exit 0
+fi
+version_is_newer "$new_version" "$current" ||
+    die "refusing AniDesk downgrade from ${current} to ${new_version}"
+
+STPLR_SPEC_COMMAND="$stplr_spec_command" "${repo_root}/.github/tools/check_source_availability.sh" \
+    anidesk "$new_version" >/dev/null
+
+# Keep local:/// sources resolvable and publish the complete recipe at once.
+staged="$(mktemp "${package_dir}/.Staplerfile.update.XXXXXX")"
+trap 'rm -f -- "$staged"' EXIT
+cp -p -- "$staplerfile" "$staged"
+"$stplr_spec_command" set-field --path "$staged" version "$new_version"
+"$stplr_spec_command" set-field --path "$staged" release 1
+"$stplr_spec_command" set-field --path "$staged" debian_version "$debian_version"
+sed -i -E "s/^(version|debian_version)=[\"']?([[:alnum:].+_~-]+)[\"']?$/\\1='\\2'/" "$staged"
+grep -Fxq "version='${new_version}'" "$staged"
+grep -Fxq "debian_version='${debian_version}'" "$staged"
+"$stplr_spec_command" update-checksums --path "$staged"
+[[ "$(sha256sum "$staplerfile")" == "$original_checksum" ]] ||
+    die 'AniDesk recipe changed while the update was being prepared'
+mv -f -- "$staged" "$staplerfile"

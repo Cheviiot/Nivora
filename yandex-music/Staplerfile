@@ -1,6 +1,6 @@
 name='yandex-music'
 version='5.130.1'
-release=1
+release=2
 
 summary='Music with personalized recommendations'
 summary_ru='Музыка с персональными рекомендациями'
@@ -52,29 +52,59 @@ scripts=(
 )
 
 package() {
-	unpack_dir="$(mktemp -d "${srcdir}/yandex-music.XXXXXX")" || return 1
-	cd "${unpack_dir}" || return 1
-	ar x "${srcdir}/yandex-music.deb" || return 1
-	tar -xf data.tar.* || return 1
+	# Stapler runs the body of package() at shell top level.
+	stage_yandex_music() {
+		local deb="$1" archive="$2" unpack_dir="$3"
+		local share="${unpack_dir}/usr/share" payload="${pkgdir}/opt/YandexMusic" desktop
 
-	payload="${pkgdir}/opt/YandexMusic"
-	install -dm755 "${pkgdir}/opt" "${pkgdir}/usr/bin" "${pkgdir}/usr/share"
-	mv -T 'opt/Яндекс Музыка' "${payload}"
-	chmod 4755 "${payload}/chrome-sandbox"
-	chmod 755 "${payload}/yandexmusic"
-	# Stapler manages the installed version.
-	rm -f "${payload}/resources/app-update.yml"
-	ln -sfn /opt/YandexMusic/yandexmusic "${pkgdir}/usr/bin/yandex-music"
+		# Preserve the member suffix so tar can detect the compression.
+		ar p "${deb}" "${archive}" >"${unpack_dir}/${archive}" || return 1
+		tar -xf "${unpack_dir}/${archive}" -C "${unpack_dir}" || return 1
+		if [[ -L "${unpack_dir}/opt/Яндекс Музыка/chrome-sandbox" ||
+			! -f "${unpack_dir}/opt/Яндекс Музыка/chrome-sandbox" ]]; then
+			echo 'Yandex Music DEB has no regular chrome-sandbox' >&2
+			return 1
+		fi
+		chmod 4755 "${unpack_dir}/opt/Яндекс Музыка/chrome-sandbox" || return 1
 
-	mv usr/share/applications usr/share/icons "${pkgdir}/usr/share/"
-	sed -i 's|Exec="/opt/Яндекс Музыка/yandexmusic" %U|Exec=/usr/bin/yandex-music %U|' \
-		"${pkgdir}/usr/share/applications/yandexmusic.desktop"
-	install -Dm644 "${srcdir}/yandexmusic.metainfo.xml" \
-		"${pkgdir}/usr/share/metainfo/yandexmusic.metainfo.xml"
+		install -dm755 "${pkgdir}/opt" "${pkgdir}/usr/bin" "${pkgdir}/usr/share" || return 1
+		mv -T "${unpack_dir}/opt/Яндекс Музыка" "${payload}" || return 1
+		chmod 0755 "${payload}/yandexmusic" || return 1
+		# Stapler manages the installed version.
+		rm -f "${payload}/resources/app-update.yml" || return 1
+		ln -sfn /opt/YandexMusic/yandexmusic "${pkgdir}/usr/bin/yandex-music" || return 1
 
-	install-license "${srcdir}/LICENSE" 'yandex-music/LICENSE.nivora'
-	install-license "${payload}/LICENSES.chromium.html" 'yandex-music/LICENSES.chromium.html'
-	install-license "${payload}/LICENSE.electron.txt" 'yandex-music/LICENSE.electron.txt'
+		mv "${share}/applications" "${share}/icons" "${pkgdir}/usr/share/" || return 1
+		desktop="${pkgdir}/usr/share/applications/yandexmusic.desktop"
+		sed -i -E 's@^Exec="/opt/Яндекс Музыка/yandexmusic"([[:blank:]]|$)@Exec=/usr/bin/yandex-music\1@' \
+			"${desktop}" || return 1
+		if ! grep -Eq '^Exec=/usr/bin/yandex-music([[:blank:]]|$)' "${desktop}"; then
+			echo 'yandexmusic.desktop must start /usr/bin/yandex-music' >&2
+			return 1
+		fi
+		install -Dm644 "${srcdir}/yandexmusic.metainfo.xml" \
+			"${pkgdir}/usr/share/metainfo/yandexmusic.metainfo.xml" || return 1
+
+		install-license "${srcdir}/LICENSE" 'yandex-music/LICENSE.nivora' || return 1
+		install-license "${payload}/LICENSES.chromium.html" 'yandex-music/LICENSES.chromium.html' || return 1
+		install-license "${payload}/LICENSE.electron.txt" 'yandex-music/LICENSE.electron.txt'
+	}
+
+	package_yandex_music() {
+		local deb="${srcdir}/yandex-music.deb" members archive unpack_dir status=0
+		members="$(ar t "${deb}")" || return 1
+		archive="$(grep -E '^data[.]tar([.][[:alnum:]]+)?$' <<<"${members}")" || archive=''
+		if [[ -z "${archive}" || "${archive}" == *$'\n'* ]]; then
+			echo 'Expected exactly one data.tar member in the Yandex Music DEB' >&2
+			return 1
+		fi
+
+		unpack_dir="$(mktemp -d "${srcdir}/yandex-music-unpack.XXXXXX")" || return 1
+		stage_yandex_music "${deb}" "${archive}" "${unpack_dir}" || status=$?
+		rm -r -- "${unpack_dir}" || return 1
+		return "$status"
+	}
+	package_yandex_music
 }
 
 files() {

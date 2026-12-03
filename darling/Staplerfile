@@ -1,6 +1,6 @@
 name='darling'
 version='0.1.20261202'
-release=2
+release=3
 
 summary='Compatibility layer for running macOS applications on Linux'
 summary_ru='Слой совместимости для приложений macOS в Linux'
@@ -44,21 +44,20 @@ checksums=(
 	'sha256:c88d090e0640d118d282c30b30e8eb44a71ab2fec57a066f2f666b9c1c298e9c'
 	'sha256:98087fd181d9070724f3fbc65c7377db03038eb92bd882374daff44940138821'
 	'sha256:8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903'
-	'sha256:9d9d2243c8cb4602505afb26163fd4f9b12a1296f1e7d9ac339536a5a967fcaa'
+	'sha256:747aefbfe3bb4ee62e7f04a0e66c8325c7f5fa36f0f787d5649ce3f9f7965169'
 )
 
 scripts=(['postinstall']='postinstall.sh')
 
 package() {
 	# Stapler runs the body of package() at shell top level.
-	package_darling() {
-		local unpack_dir upstream_version component arch deb archive handler libxml
+	stage_darling_guest() {
+		local unpack_dir="$1" upstream_version component arch deb archive
 		local -a paths
 		local -a components=(
 			core-native core system cli-devenv-gui-common cli-gui-common
 			cli-python2-common cli iokitd iosurface gui cli-devenv-gui-stubs-common gui-stubs
 		)
-		unpack_dir="$(mktemp -d "${srcdir}/darling.XXXXXX")" || return 1
 		upstream_version="$(cut -d. -f1-3 <<<"$version")" || return 1
 		for component in "${components[@]}"; do
 			arch=all
@@ -89,6 +88,10 @@ package() {
 			rm -r -- "${pkgdir}/usr/share/doc/darling-${component}" || return 1
 			rm -f -- "$unpack_dir/$deb" || return 1
 		done
+	}
+
+	stage_darling_host() {
+		local unpack_dir="$1" libxml
 
 		# ALT p11 ships libxml2.so.2. Only darlingserver uses the private .16 ABI.
 		tar -xJf "${srcdir}/libxml2-2.15.4.tar.xz" -C "$unpack_dir" || return 1
@@ -99,15 +102,20 @@ package() {
 					--without-lzma --without-zlib --disable-static &&
 				nice -n 19 make -j2 libxml2.la
 		) || return 1
-		install -Dm755 "$libxml/.libs/libxml2.so.16.1.4" \
+		install -Dm755 "$libxml/.libs/libxml2.so.16" \
 			"${pkgdir}/usr/libexec/darling-host/libxml2.so.16" || return 1
 		patchelf --set-rpath /usr/libexec/darling-host "${pkgdir}/usr/bin/darlingserver" || return 1
-		install-license "$libxml/Copyright" 'darling/LICENSE.libxml2' || return 1
+		install-license "$libxml/Copyright" 'darling/LICENSE.libxml2'
+	}
+
+	install_darling_integration() {
+		local desktop_id handler
 
 		# Stapler would interpret the literal [ in this alias as a glob.
 		rm -f -- "${pkgdir}/usr/libexec/darling/usr/share/man/man1/[.1" || return 1
 		chmod 0755 "${pkgdir}/usr/bin/darling" || return 1
-		for handler in "${pkgdir}"/usr/share/applications/*.desktop; do
+		for desktop_id in AppBundle DiskImageMounter; do
+			handler="${pkgdir}/usr/share/applications/org.darlinghq.Darling.${desktop_id}.desktop"
 			grep -Fxq 'NoDisplay=true' "$handler" || return 1
 			grep -Eq '^MimeType=[^;]+' "$handler" || return 1
 		done
@@ -117,6 +125,18 @@ package() {
 		install -Dm644 "${srcdir}/nautilus-darling.py" \
 			"${pkgdir}/usr/share/nautilus-python/extensions/nivora-darling.py" || return 1
 		install-license "${srcdir}/LICENSE" 'darling/LICENSE'
+	}
+
+	package_darling() {
+		local unpack_dir status=0
+		unpack_dir="$(mktemp -d "${srcdir}/darling-unpack.XXXXXX")" || return 1
+		{
+			stage_darling_guest "$unpack_dir" &&
+				stage_darling_host "$unpack_dir" &&
+				install_darling_integration
+		} || status=$?
+		rm -r -- "$unpack_dir" || return 1
+		return "$status"
 	}
 	package_darling
 }

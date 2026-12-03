@@ -9,28 +9,35 @@ gi.require_version("Nautilus", "4.0")
 from gi.repository import Gio, GLib, GObject, Nautilus
 
 
+APP_BUNDLE_HANDLER = "/usr/share/applications/org.darlinghq.Darling.AppBundle.desktop"
+
+
 class DarlingMenuProvider(GObject.GObject, Nautilus.MenuProvider):
     def get_file_items(self, files):
         if len(files) != 1 or not files[0].is_directory():
             return []
 
-        location = files[0].get_location().get_path()
-        if location is None:
+        location = files[0].get_location()
+        path = location.get_path()
+        if path is None or Path(path).suffix.lower() != ".app":
             return []
-        bundle = Path(location)
-        if bundle.suffix.lower() != ".app" or not (bundle / "Contents/Info.plist").is_file():
+        info = location.resolve_relative_path("Contents/Info.plist")
+        if info.query_file_type(Gio.FileQueryInfoFlags.NONE) != Gio.FileType.REGULAR:
             return []
 
+        handler = Gio.DesktopAppInfo.new_from_filename(APP_BUNDLE_HANDLER)
+        if handler is None:
+            return []
         russian = GLib.get_language_names()[0].split("_", 1)[0] == "ru"
         item = Nautilus.MenuItem(
             name="DarlingMenuProvider::Open",
             label="Открыть через Darling" if russian else "Open with Darling",
         )
-        item.connect("activate", self.open_bundle, bundle)
+        item.connect("activate", self.open_bundle, handler, location)
         return [item]
 
-    def open_bundle(self, _item, bundle):
+    def open_bundle(self, _item, handler, location):
         try:
-            Gio.Subprocess.new(["/usr/bin/darling", "open", str(bundle)], Gio.SubprocessFlags.NONE)
+            handler.launch([location], None)
         except GLib.Error as error:
             print(f"Darling: {error.message}", file=sys.stderr)

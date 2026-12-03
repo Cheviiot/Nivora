@@ -1,6 +1,6 @@
 name='opencode'
 version='2.4.4'
-release=1
+release=2
 
 summary='Open source desktop AI agent for software development'
 summary_ru='Открытый настольный ИИ-агент для разработки'
@@ -65,35 +65,60 @@ scripts=(
 )
 
 package() {
-	unpack_dir="$(mktemp -d "${srcdir}/opencode.XXXXXX")" || return 1
-	cd "${unpack_dir}" || return 1
-	ar x "${srcdir}/opencode.deb" || return 1
-	tar -xf data.tar.* || return 1
+	# Stapler runs the body of package() at shell top level.
+	stage_opencode() {
+		local deb="$1" archive="$2" unpack_dir="$3"
+		local share="${unpack_dir}/usr/share" payload="${pkgdir}/opt/OpenCode"
 
-	payload="${pkgdir}/opt/OpenCode"
-	install -dm755 "${pkgdir}/opt" "${pkgdir}/usr/bin"
-	mv -T opt/OpenCode "${payload}"
-	chmod 4755 "${payload}/chrome-sandbox"
-	test -x "${payload}/ai.opencode"
-	test -x "${payload}/resources/opencode-cli"
-	ln -sfn /opt/OpenCode/ai.opencode "${pkgdir}/usr/bin/opencode-desktop"
+		# Preserve the member suffix so tar can detect the compression.
+		ar p "${deb}" "${archive}" >"${unpack_dir}/${archive}" || return 1
+		tar -xf "${unpack_dir}/${archive}" -C "${unpack_dir}" || return 1
+		if [[ -L "${unpack_dir}/opt/OpenCode/chrome-sandbox" ||
+			! -f "${unpack_dir}/opt/OpenCode/chrome-sandbox" ]]; then
+			echo 'OpenCode DEB has no regular chrome-sandbox' >&2
+			return 1
+		fi
+		chmod 4755 "${unpack_dir}/opt/OpenCode/chrome-sandbox" || return 1
 
-	# Only glibc addons can load on p11. The musl variants add a spurious libc.so dependency.
-	find "${payload}" -type f \
-		\( -name '*.musl.node' -o -path '*-musl/*.node' \) -delete
+		install -dm755 "${pkgdir}/opt" "${pkgdir}/usr/bin" || return 1
+		mv -T "${unpack_dir}/opt/OpenCode" "${payload}" || return 1
+		test -x "${payload}/ai.opencode" || return 1
+		test -x "${payload}/resources/opencode-cli" || return 1
+		ln -sfn /opt/OpenCode/ai.opencode "${pkgdir}/usr/bin/opencode-desktop" || return 1
 
-	install -Dm644 usr/share/applications/ai.opencode.desktop.desktop \
-		"${pkgdir}/usr/share/applications/ai.opencode.desktop.desktop"
-	install -dm755 "${pkgdir}/usr/share/icons"
-	mv usr/share/icons/hicolor "${pkgdir}/usr/share/icons/"
-	install -Dm644 "${srcdir}/ai.opencode.desktop.png" \
-		"${pkgdir}/usr/share/icons/hicolor/128x128/apps/ai.opencode.desktop.png"
-	install -Dm644 "${srcdir}/ai.opencode.desktop.metainfo.xml" \
-		"${pkgdir}/usr/share/metainfo/ai.opencode.desktop.metainfo.xml"
+		# Only glibc addons can load on p11. The musl variants add a spurious libc.so dependency.
+		find "${payload}" -type f \
+			\( -name '*.musl.node' -o -path '*-musl/*.node' \) -delete || return 1
 
-	install-license "${srcdir}/LICENSE" 'opencode/LICENSE.nivora'
-	install-license "${payload}/LICENSE.electron.txt" 'opencode/LICENSE.electron.txt'
-	install-license "${payload}/LICENSES.chromium.html" 'opencode/LICENSES.chromium.html'
+		install -Dm644 "${share}/applications/ai.opencode.desktop.desktop" \
+			"${pkgdir}/usr/share/applications/ai.opencode.desktop.desktop" || return 1
+		install -dm755 "${pkgdir}/usr/share/icons" || return 1
+		mv "${share}/icons/hicolor" "${pkgdir}/usr/share/icons/" || return 1
+		install -Dm644 "${srcdir}/ai.opencode.desktop.png" \
+			"${pkgdir}/usr/share/icons/hicolor/128x128/apps/ai.opencode.desktop.png" || return 1
+		install -Dm644 "${srcdir}/ai.opencode.desktop.metainfo.xml" \
+			"${pkgdir}/usr/share/metainfo/ai.opencode.desktop.metainfo.xml" || return 1
+
+		install-license "${srcdir}/LICENSE" 'opencode/LICENSE.nivora' || return 1
+		install-license "${payload}/LICENSE.electron.txt" 'opencode/LICENSE.electron.txt' || return 1
+		install-license "${payload}/LICENSES.chromium.html" 'opencode/LICENSES.chromium.html'
+	}
+
+	package_opencode() {
+		local deb="${srcdir}/opencode.deb" members archive unpack_dir status=0
+		members="$(ar t "${deb}")" || return 1
+		archive="$(grep -E '^data[.]tar([.][[:alnum:]]+)?$' <<<"${members}")" || archive=''
+		if [[ -z "${archive}" || "${archive}" == *$'\n'* ]]; then
+			echo 'Expected exactly one data.tar member in the OpenCode DEB' >&2
+			return 1
+		fi
+
+		unpack_dir="$(mktemp -d "${srcdir}/opencode-unpack.XXXXXX")" || return 1
+		stage_opencode "${deb}" "${archive}" "${unpack_dir}" || status=$?
+		rm -r -- "${unpack_dir}" || return 1
+		return "$status"
+	}
+	package_opencode
 }
 
 files() {

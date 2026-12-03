@@ -175,6 +175,7 @@ support = [
 
 [packages.lifecycle]
 state_path = "/var/lib/netbird/nivora-lifecycle-state"
+config_path = "/etc/sysconfig/netbird"
 required_paths = [
   "/usr/lib/systemd/system/netbird.service",
 ]
@@ -238,6 +239,7 @@ support = [
 
 [packages.lifecycle]
 state_path = "/var/lib/tailscale/nivora-lifecycle-state"
+config_path = "/etc/default/tailscaled"
 required_paths = [
   "/usr/lib/systemd/system/tailscaled.service",
 ]

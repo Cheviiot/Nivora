@@ -29,7 +29,8 @@ state = json.loads(database.read_text())
 role, *args = sys.argv[1:]
 package = os.environ["TEST_PACKAGE"]
 rpm_license = os.environ["TEST_RPM_LICENSE"]
-config = root / "etc/default/tailscaled"
+config_path = os.environ["TEST_CONFIG_PATH"]
+config = Path(config_path) if config_path != "-" else None
 
 def trace(message):
     with (root / "transactions").open("a") as stream:
@@ -77,9 +78,9 @@ elif role == "apt":
             assert state["installed"] is None
             state.update(installed="previous", bc=True)
             trace("install previous")
-            if package == "tailscale":
+            if config is not None:
                 config.parent.mkdir(parents=True)
-                config.write_text('PORT="41641"\nFLAGS=""\n')
+                config.write_text("# Previous defaults\n")
         else:
             kind = "fresh" if state["installed"] is None else "upgrade"
             trace("install current " + kind)
@@ -100,9 +101,9 @@ elif role == "apt":
             command.chmod(0o755)
             if os.environ["TEST_MUTATE_STAGE"] == "install":
                 (root / "user-data/state").write_text("overwritten on install\n")
-            if package == "tailscale" and (kind == "fresh" or os.environ["TEST_CONFIG_MUTATE_STAGE"] == "install"):
+            if config is not None and (kind == "fresh" or os.environ["TEST_CONFIG_MUTATE_STAGE"] == "install"):
                 config.parent.mkdir(parents=True, exist_ok=True)
-                config.write_text('PORT="41641"\nFLAGS=""\n')
+                config.write_text("# Current defaults\n")
     elif "remove" in args:
         assert state["installed"] == "current"
         trace("remove current")
@@ -110,7 +111,7 @@ elif role == "apt":
         (root / "command").unlink()
         if os.environ["TEST_MUTATE_STAGE"] == "remove":
             (root / "user-data/state").write_text("overwritten on remove\n")
-        if package == "tailscale":
+        if config is not None:
             mode = os.environ["TEST_CONFIG_REMOVE"]
             if mode == "delete":
                 config.unlink()
@@ -129,7 +130,7 @@ else:
 
 class PackageLifecycleTests(unittest.TestCase):
     def run_scenario(self, scenario, *, fail_fresh=False, mutate_stage="", package="demo",
-                     config_mutate_stage="", config_remove="rpmsave", previous_config_flags="0",
+                     config_mutate_stage="", config_remove="rpmsave", previous_config_flags=None,
                      rpm_license=None, notice_count=None):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -154,28 +155,35 @@ class PackageLifecycleTests(unittest.TestCase):
             useradd = root / "bin/useradd"
             useradd.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
             useradd.chmod(0o755)
+            runuser = root / "bin/runuser"
+            runuser.write_text('#!/bin/sh\nshift 3\nexec "$@"\n', encoding="utf-8")
+            runuser.chmod(0o755)
             script = root / "run-lifecycle.sh"
             script.write_text(
                 CONTAINER_SCRIPT.replace("/repo/", f"{root}/repo/")
                 .replace("/previous/", f"{root}/previous/")
-                .replace("/etc/default/tailscaled", str(root / "etc/default/tailscaled"))
                 .replace("/usr/local/lib/nivora/alt_apt_network.sh", str(root / "bin/apt.sh")),
                 encoding="utf-8",
             )
+            config_paths = {"netbird": "etc/sysconfig/netbird", "tailscale": "etc/default/tailscaled"}
+            config_path = str(root / config_paths[package]) if package in config_paths else "-"
+            if previous_config_flags is None:
+                previous_config_flags = "17" if package == "netbird" else "0"
             environment = os.environ | {
                 "PATH": f"{root}/bin:{os.environ['PATH']}",
                 "BASH_ENV": "/dev/null",
                 "FIXTURE_ROOT": str(root),
-                "LIFECYCLE_ENTRY": f"{package}|{root}/command|{root}/user-data/state|-",
+                "LIFECYCLE_ENTRY": f"{package}|{root}/command|{root}/user-data/state|-|{config_path}",
                 "LIFECYCLE_SCENARIO": scenario,
                 "NIVORA_ALT_BRANCH": "p11",
                 "TEST_FAIL_FRESH": "1" if fail_fresh else "0",
                 "TEST_MUTATE_STAGE": mutate_stage,
                 "TEST_PACKAGE": package,
-                "TEST_RPM_LICENSE": rpm_license or ("BSD-3-Clause" if package == "tailscale" else "MIT"),
+                "TEST_RPM_LICENSE": rpm_license or ("BSD-3-Clause" if package in config_paths else "MIT"),
                 "TEST_NOTICE_COUNT": "auto" if notice_count is None else str(notice_count),
                 "TEST_CONFIG_MUTATE_STAGE": config_mutate_stage,
                 "TEST_CONFIG_REMOVE": config_remove,
+                "TEST_CONFIG_PATH": config_path,
                 "TEST_PREVIOUS_CONFIG_FLAGS": previous_config_flags,
             }
             result = subprocess.run(
@@ -240,22 +248,21 @@ class PackageLifecycleTests(unittest.TestCase):
                     self.assertNotEqual(result.returncode, 0)
                     self.assertIn("changed persistent state", result.stderr)
 
-    def test_tailscale_settings_survive_install_or_upgrade_and_removal(self):
-        for scenario in ("fresh", "upgrade"):
-            for config_remove in ("rpmsave", "keep"):
-                with self.subTest(scenario=scenario, removal=config_remove):
-                    result, _ = self.run_scenario(
-                        scenario, package="tailscale", config_remove=config_remove,
-                    )
-                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+    def test_service_settings_survive_install_or_upgrade_and_removal(self):
+        for package in ("tailscale", "netbird"):
+            for scenario in ("fresh", "upgrade"):
+                for config_remove in ("rpmsave", "keep"):
+                    with self.subTest(package=package, scenario=scenario, removal=config_remove):
+                        result, _ = self.run_scenario(scenario, package=package, config_remove=config_remove)
+                        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def test_tailscale_upgrade_detects_overwritten_old_ordinary_config(self):
-        result, transactions = self.run_scenario(
-            "upgrade", package="tailscale", config_mutate_stage="install",
-        )
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("lost configured tailscaled settings", result.stderr)
-        self.assertEqual(transactions, ["install previous", "test upgrade", "install current upgrade"])
+    def test_upgrade_detects_overwritten_config(self):
+        for package in ("tailscale", "netbird"):
+            with self.subTest(package=package):
+                result, transactions = self.run_scenario("upgrade", package=package, config_mutate_stage="install")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("changed settings in", result.stderr)
+                self.assertEqual(transactions, ["install previous", "test upgrade", "install current upgrade"])
 
     def test_tailscale_removal_must_preserve_configured_bytes(self):
         for scenario in ("fresh", "upgrade"):
@@ -263,14 +270,14 @@ class PackageLifecycleTests(unittest.TestCase):
                 with self.subTest(scenario=scenario, removal=mode):
                     result, _ = self.run_scenario(scenario, package="tailscale", config_remove=mode)
                     self.assertNotEqual(result.returncode, 0)
-                    self.assertIn("lost configured tailscaled settings", result.stderr)
+                    self.assertIn("changed settings in", result.stderr)
 
     def test_tailscale_previous_fixture_cannot_mask_migration_with_config_flags(self):
         result, transactions = self.run_scenario(
             "upgrade", package="tailscale", previous_config_flags="17",
         )
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("previous fixture must own ordinary", result.stderr)
+        self.assertIn("previous fixture has unexpected flags", result.stderr)
         self.assertEqual(transactions, [])
 
     def test_each_package_gets_two_disposable_containers(self):

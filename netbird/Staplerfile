@@ -1,6 +1,6 @@
 name='netbird'
 version='0.84.1'
-release=1
+release=2
 
 summary='Peer-to-peer private networking with WireGuard'
 summary_ru='Частная сеть между устройствами через WireGuard'
@@ -53,16 +53,17 @@ scripts=(
 )
 
 package() {
-	tar --no-same-owner --no-same-permissions -xzf netbird.tar.gz netbird LICENSE
-	install-binary netbird
-	install-systemd netbird.service
-	install -Dm600 netbird.sysconfig "${pkgdir}/etc/sysconfig/netbird"
-	install-license LICENSE 'netbird/LICENSE'
+	tar --no-same-owner --no-same-permissions -xzf netbird.tar.gz netbird LICENSE &&
+		install-binary netbird &&
+		install-systemd netbird.service &&
+		install -Dm600 netbird.sysconfig "${pkgdir}/etc/sysconfig/netbird" &&
+		install-license LICENSE 'netbird/LICENSE'
 }
 
 files() {
 	files-find-binary
 	files-find-systemd
 	files-find-license
+	# Stapler matches backup paths literally before normalizing them.
 	printf '%s\n' '/etc/sysconfig/netbird'
 }

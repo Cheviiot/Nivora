@@ -5,10 +5,27 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 fixture="$(mktemp -d)"
 trap 'rm -r -- "$fixture"' EXIT
 install -d "$fixture/repo/.github/tools" "$fixture/repo/demo" \
-    "$fixture/repo/tailscale" "$fixture/bin"
-cp "$repo_root/.github/tools/verify_artifacts.sh" "$fixture/repo/.github/tools/"
-touch "$fixture/repo/demo/Staplerfile" "$fixture/repo/demo/demo.rpm"
-touch "$fixture/repo/tailscale/Staplerfile" "$fixture/repo/tailscale/tailscale.rpm"
+    "$fixture/repo/tailscale" "$fixture/repo/netbird" "$fixture/bin"
+cp "$repo_root/.github/tools/"{verify_artifacts.sh,package_catalog.py} "$fixture/repo/.github/tools/"
+for package in demo tailscale netbird; do
+    touch "$fixture/repo/$package/Staplerfile" "$fixture/repo/$package/$package.rpm"
+done
+cat >"$fixture/repo/.github/support-matrix.toml" <<'EOF'
+[[packages]]
+id = "demo"
+smoke_path = "/usr/bin/demo"
+lifecycle = { state_path = "/var/lib/demo/state", required_paths = ["/usr/bin/demo"] }
+
+[[packages]]
+id = "tailscale"
+smoke_path = "/usr/bin/tailscale"
+lifecycle = { state_path = "/var/lib/tailscale/state", config_path = "/etc/default/tailscaled", required_paths = ["/usr/bin/tailscale"] }
+
+[[packages]]
+id = "netbird"
+smoke_path = "/usr/bin/netbird"
+lifecycle = { state_path = "/var/lib/netbird/state", config_path = "/etc/sysconfig/netbird", required_paths = ["/usr/bin/netbird"] }
+EOF
 
 cat >"$fixture/bin/stplr-spec" <<'EOF'
 #!/bin/bash
@@ -39,7 +56,7 @@ case "$*" in
     [[ "${TEST_CONFIG_METADATA_FAILURE:-0}" != 1 ]] || exit 42
     printf '17\t/etc/default/unrelated\n'
     if [[ "${TEST_CONFIG_PRESENT:-1}" == 1 ]]; then
-        printf '%s\t/etc/default/tailscaled\n' "${TEST_CONFIG_FLAGS:-17}"
+        printf '%s\t%s\n' "${TEST_CONFIG_FLAGS:-17}" "${TEST_CONFIG_PATH:-/etc/default/tailscaled}"
     fi
     ;;
 *'--queryformat [%{FILEMODES:octal}'*)
@@ -103,6 +120,9 @@ for flags in 0 1 16 invalid; do
 done
 TEST_PACKAGE=tailscale TEST_CONFIG_PRESENT=0 expect_failure 'missing tailscaled defaults metadata'
 TEST_PACKAGE=tailscale TEST_CONFIG_METADATA_FAILURE=1 expect_failure 'RPM file flags query failure'
+TEST_PACKAGE=netbird TEST_CONFIG_PATH=/etc/sysconfig/netbird verify
+TEST_PACKAGE=netbird expect_failure 'Tailscale metadata cannot satisfy NetBird config gate'
+grep -Fq '/etc/sysconfig/netbird must have RPM config+noreplace flags' "$fixture/output"
 
 # The graphical-package gate runs against the actual artifact, while CLI-only
 # packages above do not require graphical metadata or native desktop validators.

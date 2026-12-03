@@ -171,24 +171,33 @@ printf '[Desktop Entry]\nName=Antigravity\nType=Application\nExec=/usr/bin/antig
 cp %{buildroot}/usr/share/applications/com.google.Antigravity.desktop %{buildroot}/usr/share/applications/antigravity.desktop
 EOF
     fi
-    if [[ "$package" == tailscale ]]; then
-        # Match the old RPM, which owned this file without config/noreplace.
-        # The upgrade must preserve edits even when the predecessor did not
-        # mark its defaults as configuration.
-        cat >>"$spec" <<'EOF'
+    case "$package" in
+        tailscale)
+            # This historical RPM shipped ordinary defaults without config flags.
+            cat >>"$spec" <<'EOF'
 mkdir -p %{buildroot}/etc/default
 printf 'PORT="41641"\nFLAGS=""\n' >%{buildroot}/etc/default/tailscaled
 EOF
-    fi
+            ;;
+        netbird)
+            # Use defaults different from today's RPM so the test exercises noreplace.
+            cat >>"$spec" <<'EOF'
+mkdir -p %{buildroot}/etc/sysconfig
+printf '# Previous NetBird defaults\n' >%{buildroot}/etc/sysconfig/netbird
+chmod 600 %{buildroot}/etc/sysconfig/netbird
+EOF
+            ;;
+    esac
     printf '%s\n' '%files' "/usr/share/nivora-lifecycle-previous/${package}" >>"$spec"
     if [[ "$package" == antigravity ]]; then
         printf '%s\n' \
             '/usr/share/applications/com.google.Antigravity.desktop' \
             '/usr/share/applications/antigravity.desktop' >>"$spec"
     fi
-    if [[ "$package" == tailscale ]]; then
-        printf '%s\n' '/etc/default/tailscaled' >>"$spec"
-    fi
+    case "$package" in
+        tailscale) printf '%s\n' '/etc/default/tailscaled' >>"$spec" ;;
+        netbird) printf '%s\n' '%config(noreplace) /etc/sysconfig/netbird' >>"$spec" ;;
+    esac
     if ! rpmbuild \
         --define "_topdir ${topdir}" \
         --define "_tmppath ${topdir}/TMP" \
@@ -269,7 +278,8 @@ package="${lifecycle_fields[0]}"
 command_path="${lifecycle_fields[1]}"
 state_path="${lifecycle_fields[2]}"
 setuid_path="${lifecycle_fields[3]}"
-required_paths=("${lifecycle_fields[@]:4}")
+config_path="${lifecycle_fields[4]}"
+required_paths=("${lifecycle_fields[@]:5}")
 mapfile -t artifacts < <(find "/repo/${package}" -maxdepth 1 -type f -name '*.rpm' -print)
 [[ "${#artifacts[@]}" -eq 1 ]]
 artifact="${artifacts[0]}"
@@ -311,15 +321,15 @@ if [[ "$scenario" == upgrade ]]; then
     if [[ "$previous_summary" == \
         'Previous Nivora package fixture for lifecycle tests' ]]; then
         ! rpm -q bc >/dev/null 2>&1
-        if [[ "$package" == tailscale ]]; then
+        if [[ "$config_path" != '-' ]]; then
             previous_config_flags="$(
                 rpm -qp --queryformat '[%{FILEFLAGS}\t%{FILENAMES}\n]' "$previous_artifact" |
-                    awk -F '\t' '$2 == "/etc/default/tailscaled" {print $1}'
+                    awk -F '\t' -v path="$config_path" '$2 == path {print $1}'
             )"
-            [[ "$previous_config_flags" == 0 ]] || {
-                echo 'tailscale: previous fixture must own ordinary /etc/default/tailscaled' >&2
-                exit 1
-            }
+            case "${package}:${previous_config_flags}" in
+                tailscale:0 | netbird:17) ;;
+                *) echo "${package}: previous fixture has unexpected flags for ${config_path}" >&2; exit 1 ;;
+            esac
         fi
     fi
     bash /usr/local/lib/nivora/alt_apt_network.sh run -qq install -y "$previous_artifact"
@@ -338,26 +348,24 @@ if [[ "$scenario" == upgrade ]]; then
     }
 fi
 
-tailscale_config=/etc/default/tailscaled
 config_checksum=''
-configure_tailscale() {
-    test -f "$tailscale_config"
-    printf '# Nivora lifecycle settings: %s\nPORT="41642"\nFLAGS=""\n' "$scenario" \
-        >"$tailscale_config"
-    config_checksum="$(sha256sum <"$tailscale_config")"
+customize_config() {
+    test -f "$config_path"
+    printf '\n# Local Nivora lifecycle settings: %s\n' "$scenario" >>"$config_path"
+    config_checksum="$(sha256sum <"$config_path")"
 }
-assert_tailscale_config() {
+assert_config_preserved() {
     local candidate
     for candidate in "$@"; do
         if [[ -f "$candidate" && "$(sha256sum <"$candidate")" == "$config_checksum" ]]; then
             return 0
         fi
     done
-    echo "tailscale: ${scenario} lifecycle lost configured tailscaled settings" >&2
+    echo "${package}: ${scenario} lifecycle changed settings in ${config_path}" >&2
     exit 1
 }
-if [[ "$package" == tailscale && "$scenario" == upgrade ]]; then
-    configure_tailscale
+if [[ "$config_path" != '-' && "$scenario" == upgrade ]]; then
+    customize_config
 fi
 
 # Existing user data must survive both the first installation and an upgrade,
@@ -396,11 +404,11 @@ actual_notices="$(awk -v path="$notice_path" -v license=" — ${notice_license}"
     exit 1
 }
 assert_state_preserved
-if [[ "$package" == tailscale ]]; then
+if [[ "$config_path" != '-' ]]; then
     if [[ "$scenario" == fresh ]]; then
-        configure_tailscale
+        customize_config
     fi
-    assert_tailscale_config "$tailscale_config"
+    assert_config_preserved "$config_path"
 fi
 rpm -q "$system_name"
 [[ "$(rpm -q --queryformat '%{EPOCHNUM}:%{VERSION}-%{RELEASE}' "$system_name")" == "$current_evr" ]]
@@ -497,8 +505,8 @@ fi
 
 bash /usr/local/lib/nivora/alt_apt_network.sh run -qq remove -y "$system_name"
 assert_state_preserved
-if [[ "$package" == tailscale ]]; then
-    assert_tailscale_config "$tailscale_config" "${tailscale_config}.rpmsave"
+if [[ "$config_path" != '-' ]]; then
+    assert_config_preserved "$config_path" "${config_path}.rpmsave"
 fi
 ! rpm -q "$system_name"
 EOF

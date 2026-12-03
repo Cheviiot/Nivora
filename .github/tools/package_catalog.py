@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MATRIX = Path(".github/support-matrix.toml")
 PACKAGE_ID = re.compile(r"[a-z0-9][a-z0-9-]*\Z")
-LIFECYCLE_FIELDS = {"state_path", "required_paths", "setuid_path"}
+LIFECYCLE_FIELDS = {"config_path", "state_path", "required_paths", "setuid_path"}
 
 
 def recipe_ids(root: Path) -> list[str]:
@@ -78,13 +78,19 @@ def lifecycle_entry(package: str, entry: dict[str, object]) -> str:
         absolute_path("setuid_path", lifecycle["setuid_path"])
         if "setuid_path" in lifecycle else "-"
     )
+    config = (
+        absolute_path("config_path", lifecycle["config_path"])
+        if "config_path" in lifecycle else "-"
+    )
+    if config != "-" and not config.startswith("/etc/"):
+        raise ValueError(f"lifecycle catalog: {package}: config_path must be inside /etc")
     paths = lifecycle.get("required_paths")
     if not isinstance(paths, list) or not paths:
         raise ValueError(f"lifecycle catalog: {package}: required_paths must be a nonempty array")
     required = [absolute_path("required_paths", path) for path in paths]
     if len(required) != len(set(required)):
         raise ValueError(f"lifecycle catalog: {package}: duplicate required paths")
-    return "|".join((package, command, state, setuid, *required))
+    return "|".join((package, command, state, setuid, config, *required))
 
 
 def main() -> None:

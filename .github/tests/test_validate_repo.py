@@ -312,6 +312,8 @@ class LifecycleCatalogTests(unittest.TestCase):
             (good | {"state_path": "/etc/passwd"}, "/usr/bin/alpha", "state must be inside"),
             (good | {"state_path": "/home/nivora-test/../../file"}, "/usr/bin/alpha", "canonical absolute path"),
             (good | {"setuid_path": "/usr/bin/alpha|x"}, "/usr/bin/alpha", "canonical absolute path"),
+            (good | {"config_path": "/var/lib/alpha"}, "/usr/bin/alpha", "config_path must be inside /etc"),
+            (good | {"config_path": "/etc/../tmp/alpha"}, "/usr/bin/alpha", "canonical absolute path"),
             (good, "", "smoke_path needs a canonical absolute path"),
         )
         for lifecycle, command, message in cases:

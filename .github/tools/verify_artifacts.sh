@@ -5,11 +5,13 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "${script_dir}/../.." && pwd)"
 cd "$repo_root"
 
-mapfile -t all_packages < <(
-    for staplerfile in */Staplerfile; do
-        dirname "$staplerfile"
-    done | sort
-)
+lifecycle_catalog="$(python3 "${script_dir}/package_catalog.py" lifecycle)" || exit 2
+all_packages=()
+declare -A config_paths=()
+while IFS='|' read -r package _command _state _setuid config_path _required; do
+    all_packages+=("$package")
+    config_paths["$package"]="$config_path"
+done <<<"$lifecycle_catalog"
 
 packages=()
 if [[ "${1:-}" == '--all' ]]; then
@@ -211,15 +213,16 @@ for package in "${packages[@]}"; do
         }
     fi
 
-    if [[ "$package" == tailscale ]]; then
+    config_path="${config_paths[$package]}"
+    if [[ "$config_path" != '-' ]]; then
         config_flags="$(
             rpm -qp --queryformat '[%{FILEFLAGS}\t%{FILENAMES}\n]' "$artifact" |
-                awk -F '\t' '$2 == "/etc/default/tailscaled" {print $1}'
+                awk -F '\t' -v path="$config_path" '$2 == path {print $1}'
         )"
         # RPMFILE_CONFIG=1 and RPMFILE_NOREPLACE=16. Inspect the actual RPM;
         # a backup= declaration alone does not prove the packager set them.
         if [[ ! "$config_flags" =~ ^[0-9]+$ ]] || (( (config_flags & 17) != 17 )); then
-            echo "${package}: /etc/default/tailscaled must have RPM config+noreplace flags" >&2
+            echo "${package}: ${config_path} must have RPM config+noreplace flags" >&2
             exit 1
         fi
     fi

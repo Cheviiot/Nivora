@@ -71,8 +71,8 @@ package() {
 
 		install -dm755 "${pkgdir}${executable%/*}" "${pkgdir}/usr/bin" || return 1
 		# Take only the Telegram binary from the archive. Stapler owns updates.
-		if ! tar -xJOf "${srcdir}/tsetup.tar.xz" Telegram/Telegram >"${pkgdir}${executable}" \
-			|| [[ ! -s "${pkgdir}${executable}" ]]; then
+		if ! tar -xJOf "${srcdir}/tsetup.tar.xz" Telegram/Telegram >"${pkgdir}${executable}" ||
+			[[ ! -s "${pkgdir}${executable}" ]]; then
 			echo 'Telegram archive does not contain the Telegram binary' >&2
 			return 1
 		fi

@@ -38,7 +38,7 @@
       <!-- package-meta:antigravity -->
       <p><sub>Версия <code>2.37.0</code> · <code>amd64</code> <code>arm64</code></sub></p>
       <!-- /package-meta:antigravity -->
-      <p><a href="antigravity/README.md#установка"><strong>Установить&nbsp;→</strong></a> &nbsp;·&nbsp; <a href="https://antigravity.google/download/">Сайт</a></p>
+      <p><a href="antigravity/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://antigravity.google/download/">Сайт</a></p>
     </td>
     <td width="50%" valign="top">
       <!-- package-card:chatgpt -->
@@ -47,7 +47,7 @@
       <!-- package-meta:chatgpt -->
       <p><sub>Версия <code>26.1123.101703</code> · <code>amd64</code> <code>arm64</code></sub></p>
       <!-- /package-meta:chatgpt -->
-      <p><a href="chatgpt/README.md#установка"><strong>Установить&nbsp;→</strong></a> &nbsp;·&nbsp; <a href="https://learn.chatgpt.com/docs/app">Сайт</a></p>
+      <p><a href="chatgpt/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://learn.chatgpt.com/docs/app">Сайт</a></p>
     </td>
   </tr>
   <tr>
@@ -58,7 +58,7 @@
       <!-- package-meta:claude -->
       <p><sub>Версия <code>18.19841.1</code> · <code>amd64</code> <code>arm64</code></sub></p>
       <!-- /package-meta:claude -->
-      <p><a href="claude/README.md#установка"><strong>Установить&nbsp;→</strong></a> &nbsp;·&nbsp; <a href="https://code.claude.com/docs/en/desktop-linux">Сайт</a></p>
+      <p><a href="claude/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://code.claude.com/docs/en/desktop-linux">Сайт</a></p>
     </td>
     <td width="50%" valign="top">
       <!-- package-card:opencode -->
@@ -67,7 +67,7 @@
       <!-- package-meta:opencode -->
       <p><sub>Версия <code>2.4.4</code> · <code>amd64</code> <code>arm64</code></sub></p>
       <!-- /package-meta:opencode -->
-      <p><a href="opencode/README.md#установка"><strong>Установить&nbsp;→</strong></a> &nbsp;·&nbsp; <a href="https://opencode.ai">Сайт</a></p>
+      <p><a href="opencode/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://opencode.ai">Сайт</a></p>
     </td>
   </tr>
 </table>
@@ -83,7 +83,7 @@
       <!-- package-meta:happ -->
       <p><sub>Версия <code>4.8.11</code> · <code>amd64</code> <code>arm64</code></sub></p>
       <!-- /package-meta:happ -->
-      <p><a href="happ/README.md#установка"><strong>Установить&nbsp;→</strong></a> &nbsp;·&nbsp; <a href="https://happ.info/">Сайт</a></p>
+      <p><a href="happ/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://happ.info/">Сайт</a></p>
     </td>
     <td width="50%" valign="top">
       <!-- package-card:tailscale -->
@@ -92,7 +92,7 @@
       <!-- package-meta:tailscale -->
       <p><sub>Версия <code>1.106.3</code> · <code>amd64</code> <code>arm64</code></sub></p>
       <!-- /package-meta:tailscale -->
-      <p><a href="tailscale/README.md#установка"><strong>Установить&nbsp;→</strong></a> &nbsp;·&nbsp; <a href="https://tailscale.com">Сайт</a></p>
+      <p><a href="tailscale/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://tailscale.com">Сайт</a></p>
     </td>
   </tr>
   <tr>
@@ -103,16 +103,16 @@
       <!-- package-meta:netbird -->
       <p><sub>Версия <code>0.84.1</code> · <code>amd64</code> <code>arm64</code></sub></p>
       <!-- /package-meta:netbird -->
-      <p><a href="netbird/README.md#установка"><strong>Установить&nbsp;→</strong></a> &nbsp;·&nbsp; <a href="https://netbird.io">Сайт</a></p>
+      <p><a href="netbird/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://netbird.io">Сайт</a></p>
     </td>
     <td width="50%" valign="top">
       <!-- package-card:telegram -->
       <h3><a href="telegram/README.md"><img src="telegram/org.telegram.desktop.png" width="64" height="64" alt=""><br>Telegram Desktop</a></h3>
-      <p>Сообщения, группы, каналы и обмен файлами на компьютере. Переписка синхронизируется с другими устройствами.</p>
+      <p>Чаты, группы, каналы и файлы на компьютере.</p>
       <!-- package-meta:telegram -->
       <p><sub>Версия <code>7.4.7</code> · <code>amd64</code></sub></p>
       <!-- /package-meta:telegram -->
-      <p><a href="telegram/README.md#установка"><strong>Установить&nbsp;→</strong></a> &nbsp;·&nbsp; <a href="https://desktop.telegram.org/">Сайт</a></p>
+      <p><a href="telegram/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://desktop.telegram.org/">Сайт</a></p>
     </td>
   </tr>
 </table>
@@ -128,7 +128,7 @@
       <!-- package-meta:anidesk -->
       <p><sub>Версия <code>0.0.1-beta.7</code> · <code>amd64</code></sub></p>
       <!-- /package-meta:anidesk -->
-      <p><a href="anidesk/README.md#установка"><strong>Установить&nbsp;→</strong></a> &nbsp;·&nbsp; <a href="https://github.com/theDesConnet/AniDesk">Сайт</a></p>
+      <p><a href="anidesk/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://github.com/theDesConnet/AniDesk">Сайт</a></p>
     </td>
     <td width="50%" valign="top">
       <!-- package-card:parsec -->
@@ -137,7 +137,7 @@
       <!-- package-meta:parsec -->
       <p><sub>Версия <code>150-104a</code> · <code>amd64</code></sub></p>
       <!-- /package-meta:parsec -->
-      <p><a href="parsec/README.md#установка"><strong>Установить&nbsp;→</strong></a> &nbsp;·&nbsp; <a href="https://parsec.app/downloads">Сайт</a></p>
+      <p><a href="parsec/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://parsec.app/downloads">Сайт</a></p>
     </td>
   </tr>
   <tr>
@@ -148,7 +148,7 @@
       <!-- package-meta:pineconemc -->
       <p><sub>Версия <code>11.1.2</code> · <code>amd64</code> <code>arm64</code></sub></p>
       <!-- /package-meta:pineconemc -->
-      <p><a href="pineconemc/README.md#установка"><strong>Установить&nbsp;→</strong></a> &nbsp;·&nbsp; <a href="https://elyprismlauncher.github.io/">Сайт</a></p>
+      <p><a href="pineconemc/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://elyprismlauncher.github.io/">Сайт</a></p>
     </td>
     <td width="50%" valign="top">
       <!-- package-card:yandex-music -->
@@ -157,7 +157,7 @@
       <!-- package-meta:yandex-music -->
       <p><sub>Версия <code>5.130.1</code> · <code>amd64</code></sub></p>
       <!-- /package-meta:yandex-music -->
-      <p><a href="yandex-music/README.md#установка"><strong>Установить&nbsp;→</strong></a> &nbsp;·&nbsp; <a href="https://music.yandex.ru/download/">Сайт</a></p>
+      <p><a href="yandex-music/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://music.yandex.ru/download/">Сайт</a></p>
     </td>
   </tr>
 </table>
@@ -168,12 +168,12 @@
   <tr>
     <td width="50%" valign="top">
       <!-- package-card:balena-etcher -->
-      <h3><a href="balena-etcher/README.md"><img src="balena-etcher/balena-etcher.png" width="64" height="64" alt=""><br>balenaEtcher</a></h3>
-      <p>Запись образов на USB-накопители и SD-карты с проверкой результата.</p>
+      <h3><a href="balena-etcher/README.md"><img src="balena-etcher/balena-etcher.png" width="64" height="64" alt=""><br>balena&#8203;Etcher</a></h3>
+      <p>Запись образов на USB и SD-карты с проверкой.</p>
       <!-- package-meta:balena-etcher -->
       <p><sub>Версия <code>2.1.9</code> · <code>amd64</code></sub></p>
       <!-- /package-meta:balena-etcher -->
-      <p><a href="balena-etcher/README.md#установка"><strong>Установить&nbsp;→</strong></a> &nbsp;·&nbsp; <a href="https://etcher.balena.io/">Сайт</a></p>
+      <p><a href="balena-etcher/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://etcher.balena.io/">Сайт</a></p>
     </td>
     <td width="50%" valign="top">
       <!-- package-card:darling -->
@@ -182,7 +182,7 @@
       <!-- package-meta:darling -->
       <p><sub>Версия <code>0.1.20261202</code> · <code>amd64</code></sub></p>
       <!-- /package-meta:darling -->
-      <p><a href="darling/README.md#установка"><strong>Установить&nbsp;→</strong></a> &nbsp;·&nbsp; <a href="https://www.darlinghq.org/">Сайт</a></p>
+      <p><a href="darling/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://www.darlinghq.org/">Сайт</a></p>
     </td>
   </tr>
 </table>

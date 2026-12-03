@@ -67,7 +67,7 @@
       <h3><a href="opencode/README.md">OpenCode</a></h3>
       <p>Открытый ИИ-агент для разработки. Выбирайте провайдера моделей и ведите несколько сессий над проектом.</p>
       <!-- package-meta:opencode -->
-      <p><sub>Версия <code>2.4.3</code> · <code>amd64</code> <code>arm64</code></sub></p>
+      <p><sub>Версия <code>2.4.4</code> · <code>amd64</code> <code>arm64</code></sub></p>
       <!-- /package-meta:opencode -->
       <p><a href="opencode/README.md#установка"><strong>Установить →</strong></a> &nbsp;·&nbsp; <a href="https://opencode.ai">Сайт</a></p>
     </td>
@@ -106,7 +106,7 @@
       <h3><a href="netbird/README.md">NetBird</a></h3>
       <p>Частная сеть WireGuard для устройств и серверов. Клиент командной строки с системной службой.</p>
       <!-- package-meta:netbird -->
-      <p><sub>Версия <code>0.84.0</code> · <code>amd64</code> <code>arm64</code></sub></p>
+      <p><sub>Версия <code>0.84.1</code> · <code>amd64</code> <code>arm64</code></sub></p>
       <!-- /package-meta:netbird -->
       <p><a href="netbird/README.md#установка"><strong>Установить →</strong></a> &nbsp;·&nbsp; <a href="https://netbird.io">Сайт</a></p>
     </td>
@@ -116,7 +116,7 @@
       <h3><a href="telegram/README.md">Telegram Desktop</a></h3>
       <p>Сообщения, группы, каналы и обмен файлами на компьютере. Переписка синхронизируется с другими устройствами.</p>
       <!-- package-meta:telegram -->
-      <p><sub>Версия <code>7.4.4</code> · <code>amd64</code></sub></p>
+      <p><sub>Версия <code>7.4.7</code> · <code>amd64</code></sub></p>
       <!-- /package-meta:telegram -->
       <p><a href="telegram/README.md#установка"><strong>Установить →</strong></a> &nbsp;·&nbsp; <a href="https://desktop.telegram.org/">Сайт</a></p>
     </td>

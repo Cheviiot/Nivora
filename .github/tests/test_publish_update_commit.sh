@@ -206,6 +206,25 @@ fi
 [[ "$(git -C "$repo" rev-parse HEAD)" == "$base" ]]
 [[ "$(git -C "$repo" diff --cached --name-only)" == foreign.txt ]]
 
+# A second recipe edit in the working tree does not inherit authorization
+# from the artifact gate's successful package list.
+repo="$(new_case foreign-recipe)"
+mkdir -p "$repo/other"
+printf 'name: other\nversion: 1\n' >"$repo/other/Staplerfile"
+git -C "$repo" add other/Staplerfile
+git -C "$repo" commit -qm 'add a second recipe'
+git -C "$repo" push -q origin HEAD:main
+base="$(git -C "$repo" rev-parse HEAD)"
+printf 'name: demo\nversion: 2\n' >"$repo/demo/Staplerfile"
+printf 'name: other\nversion: 3\n' >"$repo/other/Staplerfile"
+if invoke "$repo" "$base" >"$scratch/foreign-recipe.out" 2>"$scratch/foreign-recipe.err"; then
+    echo 'publisher accepted a recipe absent from the verified batch' >&2
+    exit 1
+fi
+grep -Fq 'recipe outside the verified batch: other/Staplerfile' "$scratch/foreign-recipe.err"
+git -C "$repo" diff --cached --quiet
+[[ "$(git --git-dir="${repo%/repo}/remote.git" rev-parse refs/heads/main)" == "$base" ]]
+
 # A pause created after detection still blocks a normal candidate publication.
 # Skipped and failed full checks are never accepted as repair proofs.
 for repair_result in skipped failure; do

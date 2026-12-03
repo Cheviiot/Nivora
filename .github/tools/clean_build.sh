@@ -18,11 +18,8 @@ command -v stplr-spec >/dev/null 2>&1 || {
     exit 2
 }
 
-mapfile -t all_packages < <(
-    for staplerfile in */Staplerfile; do
-        dirname "$staplerfile"
-    done | sort
-)
+package_ids="$(python3 "${script_dir}/package_catalog.py" ids)" || exit 2
+mapfile -t all_packages <<<"$package_ids"
 
 is_package() {
     local requested="$1"

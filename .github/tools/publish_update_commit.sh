@@ -55,12 +55,23 @@ if [[ "$head_sha" != "$expected_base" ]]; then
 fi
 git diff --cached --quiet || fail 'staged index is not clean'
 
-# Only the catalog and package recipes are eligible for publication.
-shopt -s nullglob
-recipes=( */Staplerfile )
-[[ -f README.md && ! -L README.md && ${#recipes[@]} -gt 0 ]] ||
-    fail 'expected README.md and package Staplerfiles'
-git add -- README.md "${recipes[@]}"
+# The artifact gate authorizes the successful candidates, alongside the
+# regenerated catalogue. Refuse a recipe that drifted outside that batch.
+[[ -f README.md && ! -L README.md ]] || fail 'expected README.md'
+declare -A allowed_paths=()
+publication_paths=(README.md)
+for package in "${packages[@]}"; do
+    path="$package/Staplerfile"
+    allowed_paths["$path"]=1
+    publication_paths+=("$path")
+done
+changed_paths="$(git diff --name-only --no-renames -- ':(glob)*/Staplerfile')" ||
+    fail 'cannot inspect recipe changes'
+while IFS= read -r path; do
+    [[ -n "$path" ]] || continue
+    [[ "${allowed_paths[$path]:-}" == 1 ]] || fail "recipe outside the verified batch: $path"
+done <<<"$changed_paths"
+git add -- "${publication_paths[@]}"
 
 if [[ "${NIVORA_HEARTBEAT_ONLY:-0}" == 1 ]]; then
     git diff --cached --quiet || fail 'heartbeat-only publication cannot contain recipe or catalog changes'

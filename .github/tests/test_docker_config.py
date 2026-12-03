@@ -74,7 +74,16 @@ class DockerConfigTests(unittest.TestCase):
             (tools / "lib").mkdir(parents=True)
             (repo / "anidesk").mkdir()
             (repo / "anidesk/Staplerfile").touch()
-            for name in ("clean_build.sh", "test_package_lifecycle.sh"):
+            (repo / ".github/support-matrix.toml").write_text(
+                '[[packages]]\n'
+                'id = "anidesk"\n'
+                'smoke_path = "/usr/bin/anidesk"\n'
+                '[packages.lifecycle]\n'
+                'state_path = "/home/nivora-test/anidesk-state"\n'
+                'required_paths = ["/usr/share/applications/anidesk.desktop"]\n',
+                encoding="utf-8",
+            )
+            for name in ("clean_build.sh", "test_package_lifecycle.sh", "package_catalog.py"):
                 shutil.copy2(TOOLS / name, tools / name)
             for name in ("alt_builder.sh", "alt_branch.sh", "alt_apt_network.sh", "source_cache.sh"):
                 shutil.copy2(TOOLS / "lib" / name, tools / "lib" / name)
@@ -160,7 +169,10 @@ class DockerConfigTests(unittest.TestCase):
                     )
                     self.assertEqual(result.returncode, 23, result.stdout + result.stderr)
                     calls = [json.loads(line) for line in log.read_text().splitlines()]
-                    self.assertEqual(len(calls), 4, calls)
+                    cleanup = [["image", "rm"]]
+                    if script == "clean_build.sh":
+                        cleanup.insert(0, ["volume", "rm"])
+                    self.assertEqual([call["args"][:2] for call in calls[2:]], cleanup)
                     self.assertEqual(calls[0]["args"], ["info"])
                     prepared = calls[1]
                     self.assertEqual(prepared["phase"], "prepared")

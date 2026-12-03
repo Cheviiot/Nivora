@@ -6,7 +6,7 @@ repo_root="$(cd "${script_dir}/../.." && pwd)"
 cd "$repo_root"
 
 # Keep all test fixtures and disposable bytecode inside the ignored cache.
-export TMPDIR="${repo_root}/.cache/tmp"
+export TMPDIR="${TMPDIR:-${repo_root}/.cache/tmp}"
 mkdir -p "$TMPDIR"
 
 # py_compile and unittest otherwise drop __pycache__ next to every checked
@@ -35,7 +35,7 @@ mapfile -d '' python_files < <(
     find . \( -path './.git' -o -path './.cache' -o -path './external' -o -path './.venv' \) -prune -o -type f -name '*.py' -print0
 )
 
-for file in "${shell_files[@]}"; do
+for file in "${shell_files[@]}" */Staplerfile; do
     bash -n "$file"
 done
 
@@ -60,6 +60,7 @@ python3 .github/tools/validate_repo.py
 # The AppStream sidecars are generated from the recipes; a hand edit to
 # either side has to be reconciled, not silently shipped.
 python3 .github/tools/sync_appstream.py --check
+python3 .github/tools/sync_readme_versions.py --check
 python3 .github/tools/validate_appstream.py --all
 
 for staplerfile in */Staplerfile; do

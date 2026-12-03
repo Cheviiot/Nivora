@@ -166,7 +166,7 @@ class PackageLifecycleTests(unittest.TestCase):
                 "PATH": f"{root}/bin:{os.environ['PATH']}",
                 "BASH_ENV": "/dev/null",
                 "FIXTURE_ROOT": str(root),
-                "LIFECYCLE_ENTRY": f"{package}|{root}/command|{root}/user-data/state|-|-|-",
+                "LIFECYCLE_ENTRY": f"{package}|{root}/command|{root}/user-data/state|-",
                 "LIFECYCLE_SCENARIO": scenario,
                 "NIVORA_ALT_BRANCH": "p11",
                 "TEST_FAIL_FRESH": "1" if fail_fresh else "0",

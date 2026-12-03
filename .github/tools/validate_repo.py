@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+from collections import Counter
+
 import hashlib
 import os
 import re
@@ -13,24 +15,9 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-ROOT = Path(__file__).resolve().parents[2]
+from package_catalog import index_packages, lifecycle_entry, recipe_ids
 
-EXPECTED_PACKAGES = (
-    "anidesk",
-    "antigravity",
-    "balena-etcher",
-    "chatgpt",
-    "claude",
-    "darling",
-    "happ",
-    "netbird",
-    "opencode",
-    "parsec",
-    "pineconemc",
-    "tailscale",
-    "telegram",
-    "yandex-music",
-)
+ROOT = Path(__file__).resolve().parents[2]
 
 REQUIRED_ROOT_FILES = {
     Path("README.md"),
@@ -43,7 +30,6 @@ REQUIRED_ROOT_FILES = {
     Path(".github/support-matrix.toml"),
     Path(".github/docs/installation.md"),
     Path(".github/docs/maintenance.md"),
-    *(Path(f"{package}/README.md") for package in EXPECTED_PACKAGES),
 }
 
 CHECKSUM_RE = re.compile(r"(?:sha256:)?[0-9a-f]{64}\Z")
@@ -338,7 +324,7 @@ def expanded_architectures(architectures: list[str]) -> list[str]:
     return architectures
 
 
-def load_support_matrix(errors: list[str]) -> dict[str, object]:
+def load_support_matrix(errors: list[str]) -> dict[str, dict[str, object]]:
     path = ROOT / ".github/support-matrix.toml"
     try:
         with path.open("rb") as stream:
@@ -379,23 +365,16 @@ def load_support_matrix(errors: list[str]) -> dict[str, object]:
                 f"support matrix: {target.get('id')}: invalid gated_architectures"
             )
 
-    packages = matrix.get("packages", [])
-    package_ids = [item.get("id") for item in packages if isinstance(item, dict)]
-    if len(package_ids) != len(set(package_ids)):
-        errors.append("support matrix: duplicate package IDs")
-    if set(package_ids) != set(EXPECTED_PACKAGES):
-        errors.append("support matrix: package IDs differ from repository packages")
+    try:
+        packages = index_packages(matrix.get("packages"), recipe_ids(ROOT))
+    except ValueError as error:
+        errors.append(str(error))
+        return {}
 
     logical_cells = 0
     scheduled_cells = 0
     verified_cells = 0
-    for package in packages:
-        if not isinstance(package, dict):
-            errors.append("support matrix: every package entry must be a table")
-            continue
-        package_id = package.get("id", "<unknown>")
-        if not isinstance(package.get("showcase", True), bool):
-            errors.append(f"support matrix: {package_id}: showcase must be a boolean")
+    for package_id, package in packages.items():
         architectures = package.get("architectures")
         if not isinstance(architectures, list) or not architectures:
             errors.append(f"support matrix: {package_id}: architectures are missing")
@@ -554,7 +533,7 @@ def load_support_matrix(errors: list[str]) -> dict[str, object]:
         errors.append("support matrix: stable Stapler source commit must be exact")
     if not re.fullmatch(r"[0-9a-f]{40}", str(stapler.get("main_commit", ""))):
         errors.append("support matrix: Stapler main canary commit must be exact")
-    return matrix
+    return packages
 
 
 def validate_links(path: Path, errors: list[str]) -> None:
@@ -587,6 +566,11 @@ def validate_package(
     directory = ROOT / package
     staplerfile = directory / "Staplerfile"
     text = staplerfile.read_text(encoding="utf-8")
+
+    assignments = Counter(re.findall(r"(?m)^([a-z][a-z0-9_]*)\+?=", text))
+    for field, count in sorted(assignments.items()):
+        if count > 1:
+            errors.append(f"G0 {package}: duplicate top-level assignment: {field}")
 
     name = scalar(text, "name")
     version = scalar(text, "version")
@@ -1150,99 +1134,33 @@ def validate_readme_hero(errors: list[str]) -> None:
         errors.append("README hero: SVG viewBox must be 0 0 1200 360")
 
 
-def validate_updater_package_list(errors: list[str]) -> None:
-    """The updater carries its own package list; it must not drift.
-
-    A package missing from this array is never checked for updates at all, and
-    nothing else in the repository would notice.
-    """
+def validate_updater_package_list(packages: list[str], errors: list[str]) -> None:
     path = ROOT / ".github/tools/package_updates.sh"
     if not path.is_file():
         errors.append("package_updates.sh is missing")
         return
+
     text = path.read_text(encoding="utf-8")
-    match = re.search(r"(?ms)^readonly -a PACKAGES=\(\n(.*?)^\)$", text)
-    if not match:
-        errors.append("package_updates.sh: cannot read the PACKAGES array")
-        return
-    declared = tuple(match.group(1).split())
-    if declared != tuple(sorted(EXPECTED_PACKAGES)):
+    dispatch = text.partition("\nlatest_version() {\n")[2].partition("\n}\n")[0]
+    branches = Counter(re.findall(r"(?m)^\s+([a-z0-9][a-z0-9-]*)\)", dispatch))
+    missing = sorted(set(packages) - branches.keys())
+    extra = sorted(branches.keys() - set(packages))
+    duplicates = sorted(package for package, count in branches.items() if count > 1)
+    if missing or extra or duplicates:
         errors.append(
-            "package_updates.sh: PACKAGES differs from the repository packages: "
-            f"{', '.join(declared)}"
+            "package_updates.sh: latest_version branches must match repository recipes "
+            f"(missing={missing}, extra={extra}, duplicates={duplicates})"
         )
-    for package in EXPECTED_PACKAGES:
-        if not re.search(rf"(?m)^\s+{re.escape(package)}\)", text):
-            errors.append(
-                f"package_updates.sh: latest_version has no branch for {package}"
-            )
 
 
 def validate_lifecycle_catalog(
     matrix_packages: dict[str, dict[str, object]], errors: list[str]
 ) -> None:
-    """Keep the full lifecycle gate aligned with the recipes and support claims."""
-    path = ROOT / ".github/tools/test_package_lifecycle.sh"
-    if not path.is_file():
-        errors.append("lifecycle catalog: test_package_lifecycle.sh is missing")
-        return
-    text = path.read_text(encoding="utf-8")
-    match = re.search(
-        r"(?ms)^readonly -a lifecycle_package_catalog=\(\n(.*?)^\)$", text
-    )
-    if not match:
-        errors.append("lifecycle catalog: cannot read lifecycle_package_catalog")
-        return
-    try:
-        entries = shlex.split(match.group(1), comments=True, posix=True)
-    except ValueError as error:
-        errors.append(f"lifecycle catalog: invalid shell array: {error}")
-        return
-
-    package_ids = []
-    for entry in entries:
-        fields = entry.split("|")
-        package = fields[0]
-        package_ids.append(package)
-        if len(fields) != 6 or any(not value for value in fields):
-            errors.append(f"lifecycle catalog: {package}: expected six nonempty fields")
-            continue
-        _, command, state, expected_a, expected_b, sandbox = fields
-        for label, value in (
-            ("command", command), ("state", state),
-            ("expected_a", expected_a), ("expected_b", expected_b),
-            ("sandbox", sandbox),
-        ):
-            if value == "-" and label not in {"command", "state"}:
-                continue
-            parts = value.split("/")
-            if (
-                not value.startswith("/")
-                or any(part in {"", ".", ".."} for part in parts[1:])
-                or any(character in value for character in "\n\r\x00")
-            ):
-                errors.append(
-                    f"lifecycle catalog: {package}: {label} needs a canonical absolute path"
-                )
-        if not state.startswith(("/home/nivora-test/", "/var/lib/")):
-            errors.append(
-                f"lifecycle catalog: {package}: state must be inside the test home or /var/lib"
-            )
-        expected_command = matrix_packages.get(package, {}).get("smoke_path")
-        if command != expected_command:
-            errors.append(
-                f"lifecycle catalog: {package}: command differs from matrix smoke_path: "
-                f"{command!r} != {expected_command!r}"
-            )
-    if len(package_ids) != len(set(package_ids)):
-        errors.append("lifecycle catalog: duplicate package IDs")
-    if set(package_ids) != set(EXPECTED_PACKAGES):
-        missing = sorted(set(EXPECTED_PACKAGES) - set(package_ids))
-        extra = sorted(set(package_ids) - set(EXPECTED_PACKAGES))
-        errors.append(
-            f"lifecycle catalog: package IDs differ from repository packages; "
-            f"missing={missing}, extra={extra}"
-        )
+    for package, entry in matrix_packages.items():
+        try:
+            lifecycle_entry(package, entry)
+        except ValueError as error:
+            errors.append(str(error))
 
 
 def validate_autonomous_update_workflow(errors: list[str]) -> None:
@@ -1294,25 +1212,15 @@ def validate_repository_text(errors: list[str]) -> None:
 def main() -> int:
     errors: list[str] = []
 
-    for required in sorted(REQUIRED_ROOT_FILES):
+    package_dirs = recipe_ids(ROOT)
+    required_files = REQUIRED_ROOT_FILES | {
+        Path(f"{package}/README.md") for package in package_dirs
+    }
+    for required in sorted(required_files):
         if not (ROOT / required).is_file():
             errors.append(f"missing required file: {required}")
 
-    package_dirs = tuple(
-        sorted(path.name for path in ROOT.iterdir() if (path / "Staplerfile").is_file())
-    )
-    if package_dirs != EXPECTED_PACKAGES:
-        errors.append(
-            "package list mismatch: "
-            f"expected {', '.join(EXPECTED_PACKAGES)}; got {', '.join(package_dirs)}"
-        )
-
-    matrix = load_support_matrix(errors)
-    matrix_packages = {
-        package.get("id"): package
-        for package in matrix.get("packages", [])
-        if isinstance(package, dict)
-    }
+    matrix_packages = load_support_matrix(errors)
 
     metadata: dict[str, dict[str, object]] = {}
     for package in package_dirs:
@@ -1327,7 +1235,7 @@ def main() -> int:
     }
     validate_readme(showcase, errors)
     validate_readme_hero(errors)
-    validate_updater_package_list(errors)
+    validate_updater_package_list(package_dirs, errors)
     validate_lifecycle_catalog(matrix_packages, errors)
     validate_autonomous_update_workflow(errors)
     for path in sorted([

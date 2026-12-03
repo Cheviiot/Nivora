@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+import argparse
 import re
 import shlex
-import tomllib
 from html import escape
 from pathlib import Path
+
+from package_catalog import read_packages
 
 ROOT = Path(__file__).resolve().parents[2]
 README = ROOT / "README.md"
@@ -19,25 +21,10 @@ CARD_METADATA_RE = re.compile(
 
 def showcase_packages(root: Path) -> list[str]:
     """Keep service packages maintained without placing them on the app shelf."""
-    with (root / ".github/support-matrix.toml").open("rb") as stream:
-        packages = tomllib.load(stream).get("packages", [])
-    discovered = {path.parent.name for path in root.glob("*/Staplerfile")}
-    declared: set[str] = set()
-    visible: list[str] = []
-    for package in packages:
-        if not isinstance(package, dict) or not isinstance(package.get("id"), str):
-            raise RuntimeError("support matrix has an invalid package entry")
-        package_id = package["id"]
-        if package_id in declared:
-            raise RuntimeError(f"support matrix repeats {package_id}")
-        declared.add(package_id)
-        if not isinstance(package.get("showcase", True), bool):
-            raise RuntimeError(f"{package_id}: showcase must be a boolean")
-        if package.get("showcase", True):
-            visible.append(package_id)
-    if declared != discovered:
-        raise RuntimeError("support matrix packages do not match the recipe catalogue")
-    return sorted(visible)
+    return [
+        package for package, entry in read_packages(root).items()
+        if entry.get("showcase", True)
+    ]
 
 
 def package_metadata(package: str) -> tuple[str, list[str]]:
@@ -136,12 +123,25 @@ def sync_catalog(
     return text
 
 
-def main() -> None:
-    package_dirs = showcase_packages(ROOT)
-    metadata = {package: package_metadata(package) for package in package_dirs}
-    text = sync_catalog(README.read_text(encoding="utf-8"), metadata)
-    README.write_text(text, encoding="utf-8")
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Synchronize package cards with their recipes.")
+    parser.add_argument("--check", action="store_true", help="report changes without writing README")
+    args = parser.parse_args()
+    try:
+        packages = showcase_packages(ROOT)
+        metadata = {package: package_metadata(package) for package in packages}
+        original = README.read_text(encoding="utf-8")
+        updated = sync_catalog(original, metadata)
+    except (OSError, ValueError, RuntimeError) as error:
+        parser.exit(1, f"sync_readme_versions: {error}\n")
+
+    if updated == original:
+        return 0
+    if args.check:
+        parser.exit(1, "README package cards are out of sync. Run sync_readme_versions.py.\n")
+    README.write_text(updated, encoding="utf-8")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -1,13 +1,16 @@
 import importlib.util
+import sys
 import re
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 
 MODULE_PATH = (
     Path(__file__).resolve().parents[1] / "tools/sync_readme_versions.py"
 )
+sys.path.insert(0, str(MODULE_PATH.parent))
 SPEC = importlib.util.spec_from_file_location("sync_readme_versions", MODULE_PATH)
 assert SPEC and SPEC.loader
 SYNC = importlib.util.module_from_spec(SPEC)
@@ -107,6 +110,23 @@ Hand-authored footer.
                         "demo": ("2", architectures), "other": ("4", ["amd64"]),
                     })
 
+    def test_check_reports_stale_readme_without_writing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            readme = Path(directory) / "README.md"
+            readme.write_text(self.fixture())
+            original = readme.read_bytes()
+            with (
+                mock.patch.object(SYNC, "README", readme),
+                mock.patch.object(SYNC, "showcase_packages", return_value=["demo", "other"]),
+                mock.patch.object(SYNC, "package_metadata", side_effect=lambda _: ("2", ["amd64"])),
+                mock.patch.object(sys, "argv", ["sync_readme_versions.py", "--check"]),
+                mock.patch.object(sys, "stderr"),
+            ):
+                with self.assertRaises(SystemExit) as result:
+                    SYNC.main()
+                self.assertEqual(result.exception.code, 1)
+            self.assertEqual(readme.read_bytes(), original)
+
 
 class ShowcaseSelectionTests(unittest.TestCase):
     def fixture(self, root, extra="showcase = false"):
@@ -136,14 +156,14 @@ class ShowcaseSelectionTests(unittest.TestCase):
             with self.subTest(extra=extra), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 self.fixture(root, extra)
-                with self.assertRaisesRegex(RuntimeError, "showcase must be a boolean"):
+                with self.assertRaisesRegex(ValueError, "showcase must be a boolean"):
                     SYNC.showcase_packages(root)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             self.fixture(root)
             (root / "unlisted").mkdir()
             (root / "unlisted/Staplerfile").touch()
-            with self.assertRaisesRegex(RuntimeError, "do not match"):
+            with self.assertRaisesRegex(ValueError, "differ from repository recipes"):
                 SYNC.showcase_packages(root)
 
 

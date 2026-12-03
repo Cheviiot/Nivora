@@ -32,7 +32,7 @@ blocking_builders = ["alt-p11-x86_64"]
 blocking_architectures = ["amd64", "noarch"]
 lifecycle = "install, upgrade, smoke and remove in a disposable ALT p11 container"
 main_canary = "advisory-alt-p11-x86_64"
-pruning = "package-only changes build changed packages after full static validation; any common change builds every package on pull requests and main pushes"
+pruning = "package-only changes build changed packages after full static validation; common build, check and workflow changes build every package on pull requests and main pushes; shared Markdown guides only run static checks"
 # GitHub offers no ALT runner, so every gate runs in an official ALT container
 # on an x86_64 runner. aarch64 is therefore declared but never gated: Stapler
 # builds it from the recipe on the user's own machine.
@@ -58,6 +58,14 @@ support = [
   { targets = ["alt-p11"], architectures = ["amd64"], tier = "verified", caveats = ["external-service"] },
 ]
 
+[packages.lifecycle]
+state_path = "/home/nivora-test/.config/anidesk/nivora-lifecycle-state"
+required_paths = [
+  "/usr/share/applications/anidesk.desktop",
+  "/usr/share/icons/hicolor/256x256/apps/anidesk.png",
+]
+setuid_path = "/usr/lib/anidesk/chrome-sandbox"
+
 [[packages]]
 id = "antigravity"
 architectures = ["amd64", "arm64"]
@@ -67,6 +75,14 @@ support = [
   { targets = ["alt-p11"], architectures = ["arm64"], tier = "partial", caveats = ["arm64-not-gated", "login-required", "external-service"] },
 ]
 
+[packages.lifecycle]
+state_path = "/home/nivora-test/.config/Antigravity/nivora-lifecycle-state"
+required_paths = [
+  "/usr/share/applications/antigravity.desktop",
+  "/usr/share/icons/hicolor/256x256/apps/com.google.Antigravity.png",
+]
+setuid_path = "/opt/antigravity/chrome-sandbox"
+
 [[packages]]
 id = "balena-etcher"
 architectures = ["amd64"]
@@ -75,6 +91,14 @@ support = [
   { targets = ["alt-p11"], architectures = ["amd64"], tier = "verified", caveats = ["destructive-storage"] },
 ]
 
+[packages.lifecycle]
+state_path = "/home/nivora-test/.config/balena-etcher/nivora-lifecycle-state"
+required_paths = [
+  "/usr/share/applications/balena-etcher.desktop",
+  "/usr/share/pixmaps/balena-etcher.png",
+]
+setuid_path = "/usr/lib/balena-etcher/chrome-sandbox"
+
 [[packages]]
 id = "chatgpt"
 architectures = ["amd64", "arm64"]
@@ -82,6 +106,13 @@ smoke_path = "/usr/bin/chatgpt"
 support = [
   { targets = ["alt-p11"], architectures = ["amd64"], tier = "verified", caveats = ["login-required", "external-service"] },
   { targets = ["alt-p11"], architectures = ["arm64"], tier = "partial", caveats = ["arm64-not-gated", "login-required", "external-service"] },
+]
+
+[packages.lifecycle]
+state_path = "/home/nivora-test/.config/ChatGPT/nivora-lifecycle-state"
+required_paths = [
+  "/usr/share/applications/chatgpt.desktop",
+  "/usr/share/pixmaps/chatgpt.png",
 ]
 
 [[packages]]
@@ -93,6 +124,14 @@ support = [
   { targets = ["alt-p11"], architectures = ["arm64"], tier = "partial", caveats = ["arm64-not-gated", "login-required", "external-service"] },
 ]
 
+[packages.lifecycle]
+state_path = "/home/nivora-test/.config/Claude/nivora-lifecycle-state"
+required_paths = [
+  "/usr/share/applications/com.anthropic.Claude.desktop",
+  "/usr/share/icons/hicolor/128x128/apps/claude-desktop.png",
+]
+setuid_path = "/usr/lib/claude-desktop/chrome-sandbox"
+
 [[packages]]
 id = "darling"
 architectures = ["amd64"]
@@ -101,6 +140,14 @@ support = [
   { targets = ["alt-p11"], architectures = ["amd64"], tier = "verified", caveats = ["graphical-session-not-gated"] },
 ]
 
+[packages.lifecycle]
+state_path = "/home/nivora-test/.darling/nivora-lifecycle-state"
+required_paths = [
+  "/usr/bin/darlingserver",
+  "/usr/libexec/darling/usr/bin/uname",
+]
+setuid_path = "/usr/bin/darling"
+
 [[packages]]
 id = "happ"
 architectures = ["amd64", "arm64"]
@@ -108,6 +155,13 @@ smoke_path = "/usr/bin/happ"
 support = [
   { targets = ["alt-p11"], architectures = ["amd64"], tier = "verified", caveats = ["external-network-tunnel"] },
   { targets = ["alt-p11"], architectures = ["arm64"], tier = "partial", caveats = ["arm64-not-gated", "external-network-tunnel"] },
+]
+
+[packages.lifecycle]
+state_path = "/home/nivora-test/.config/happ/nivora-lifecycle-state"
+required_paths = [
+  "/usr/share/applications/Happ.desktop",
+  "/usr/lib/systemd/system/happd.service",
 ]
 
 [[packages]]
@@ -119,6 +173,12 @@ support = [
   { targets = ["alt-p11"], architectures = ["arm64"], tier = "partial", caveats = ["arm64-not-gated", "network-control-plane-out-of-scope"] },
 ]
 
+[packages.lifecycle]
+state_path = "/var/lib/netbird/nivora-lifecycle-state"
+required_paths = [
+  "/usr/lib/systemd/system/netbird.service",
+]
+
 [[packages]]
 id = "opencode"
 architectures = ["amd64", "arm64"]
@@ -128,12 +188,27 @@ support = [
   { targets = ["alt-p11"], architectures = ["arm64"], tier = "partial", caveats = ["arm64-not-gated", "login-required", "external-service"] },
 ]
 
+[packages.lifecycle]
+state_path = "/home/nivora-test/.config/opencode/nivora-lifecycle-state"
+required_paths = [
+  "/usr/share/applications/ai.opencode.desktop.desktop",
+  "/usr/share/icons/hicolor/128x128/apps/ai.opencode.png",
+]
+setuid_path = "/opt/OpenCode/chrome-sandbox"
+
 [[packages]]
 id = "parsec"
 architectures = ["amd64"]
 smoke_path = "/usr/bin/parsecd"
 support = [
   { targets = ["alt-p11"], architectures = ["amd64"], tier = "verified", caveats = ["login-required", "remote-host-out-of-scope", "gpu-path-out-of-scope"] },
+]
+
+[packages.lifecycle]
+state_path = "/home/nivora-test/.parsec/nivora-lifecycle-state"
+required_paths = [
+  "/usr/share/applications/parsecd.desktop",
+  "/usr/share/icons/hicolor/256x256/apps/parsecd.png",
 ]
 
 [[packages]]
@@ -145,6 +220,13 @@ support = [
   { targets = ["alt-p11"], architectures = ["arm64"], tier = "partial", caveats = ["arm64-not-gated", "game-runtime-out-of-scope"] },
 ]
 
+[packages.lifecycle]
+state_path = "/home/nivora-test/.config/pineconemc/nivora-lifecycle-state"
+required_paths = [
+  "/usr/share/applications/io.github.elyprismlauncher.ElyPrismLauncher.desktop",
+  "/usr/share/icons/hicolor/scalable/apps/io.github.elyprismlauncher.ElyPrismLauncher.svg",
+]
+
 [[packages]]
 id = "tailscale"
 architectures = ["amd64", "arm64"]
@@ -152,6 +234,12 @@ smoke_path = "/usr/bin/tailscale"
 support = [
   { targets = ["alt-p11"], architectures = ["amd64"], tier = "verified", caveats = ["login-required", "network-control-plane-out-of-scope"] },
   { targets = ["alt-p11"], architectures = ["arm64"], tier = "partial", caveats = ["arm64-not-gated", "login-required", "network-control-plane-out-of-scope"] },
+]
+
+[packages.lifecycle]
+state_path = "/var/lib/tailscale/nivora-lifecycle-state"
+required_paths = [
+  "/usr/lib/systemd/system/tailscaled.service",
 ]
 
 [[packages]]
@@ -162,6 +250,13 @@ support = [
   { targets = ["alt-p11"], architectures = ["amd64"], tier = "verified", caveats = ["login-required", "external-service"] },
 ]
 
+[packages.lifecycle]
+state_path = "/home/nivora-test/.config/telegram-desktop/nivora-lifecycle-state"
+required_paths = [
+  "/usr/share/applications/org.telegram.desktop.desktop",
+  "/usr/share/icons/hicolor/256x256/apps/org.telegram.desktop.png",
+]
+
 [[packages]]
 id = "yandex-music"
 architectures = ["amd64"]
@@ -169,3 +264,11 @@ smoke_path = "/usr/bin/yandex-music"
 support = [
   { targets = ["alt-p11"], architectures = ["amd64"], tier = "verified", caveats = ["login-required", "external-service"] },
 ]
+
+[packages.lifecycle]
+state_path = "/home/nivora-test/.config/yandex-music/nivora-lifecycle-state"
+required_paths = [
+  "/usr/share/applications/yandexmusic.desktop",
+  "/usr/share/icons/hicolor/256x256/apps/yandexmusic.png",
+]
+setuid_path = "/opt/YandexMusic/chrome-sandbox"

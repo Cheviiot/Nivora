@@ -10,7 +10,9 @@ cleanup() {
 trap cleanup EXIT
 install -d "$fixture/bin" "$fixture/repo/.github/tools" \
     "$fixture/repo/antigravity/.stapler"
+printf '[[packages]]\nid = "antigravity"\n' >"$fixture/repo/.github/support-matrix.toml"
 cp "$repo_root/.github/tools/package_updates.sh" \
+    "$repo_root/.github/tools/package_catalog.py" \
     "$repo_root/.github/tools/check_source_availability.sh" \
     "$fixture/repo/.github/tools/"
 cp "$repo_root/antigravity/.stapler/update-run" \
@@ -91,6 +93,7 @@ export PATH="$fixture/bin:$PATH"
 updater="$fixture/repo/.github/tools/package_updates.sh"
 hook="$fixture/repo/antigravity/.stapler/update-run"
 recipe="$fixture/repo/antigravity/Staplerfile"
+touch "$recipe"
 
 page() {
     local x64="$1" arm="$2"

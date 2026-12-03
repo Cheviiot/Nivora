@@ -1,10 +1,12 @@
 import importlib.util
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 
 MODULE_PATH = Path(__file__).resolve().parents[1] / "tools/validate_repo.py"
+sys.path.insert(0, str(MODULE_PATH.parent))
 SPEC = importlib.util.spec_from_file_location("validate_repo", MODULE_PATH)
 assert SPEC and SPEC.loader
 VALIDATOR = importlib.util.module_from_spec(SPEC)
@@ -136,17 +138,16 @@ support = [
                 ),
                 encoding="utf-8",
             )
+            (root / "demo").mkdir()
+            (root / "demo/Staplerfile").touch()
             old_root = VALIDATOR.ROOT
-            old_packages = VALIDATOR.EXPECTED_PACKAGES
             VALIDATOR.ROOT = root
-            VALIDATOR.EXPECTED_PACKAGES = ("demo",)
             try:
                 errors = []
                 VALIDATOR.load_support_matrix(errors)
                 return errors
             finally:
                 VALIDATOR.ROOT = old_root
-                VALIDATOR.EXPECTED_PACKAGES = old_packages
 
     def test_gated_amd64_and_ungated_arm64_are_accepted(self):
         support = (
@@ -263,141 +264,63 @@ support = [
 
 
 class UpdaterListTests(unittest.TestCase):
-    def write_updater(self, root, packages):
-        tools = root / ".github/tools"
-        tools.mkdir(parents=True)
-        body = ["readonly -a PACKAGES=("]
-        body += [f"    {name}" for name in packages]
-        body.append(")")
-        body.append("latest_version() {")
-        body.append("    case \"$1\" in")
-        body += [f"    {name}) true ;;" for name in packages]
-        body.append("    esac")
-        body.append("}")
-        (tools / "package_updates.sh").write_text(
-            "\n".join(body) + "\n", encoding="utf-8"
-        )
-
-    def run_validator(self, packages, expected):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            self.write_updater(root, packages)
-            old_root = VALIDATOR.ROOT
-            old_packages = VALIDATOR.EXPECTED_PACKAGES
-            VALIDATOR.ROOT = root
-            VALIDATOR.EXPECTED_PACKAGES = expected
-            try:
-                errors = []
-                VALIDATOR.validate_updater_package_list(errors)
-                return errors
-            finally:
-                VALIDATOR.ROOT = old_root
-                VALIDATOR.EXPECTED_PACKAGES = old_packages
-
-    def test_matching_list_is_accepted(self):
-        self.assertEqual(
-            self.run_validator(("alpha", "beta"), ("alpha", "beta")), []
-        )
-
-    def test_forgotten_package_is_reported(self):
-        errors = self.run_validator(("alpha",), ("alpha", "beta"))
-        self.assertTrue(
-            any("PACKAGES differs" in error for error in errors), errors
-        )
-
-    def test_missing_detection_branch_is_reported(self):
+    def validate(self, branches):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             tools = root / ".github/tools"
             tools.mkdir(parents=True)
-            (tools / "package_updates.sh").write_text(
-                "readonly -a PACKAGES=(\n    alpha\n)\n", encoding="utf-8"
-            )
+            lines = [
+                "#!/bin/bash", "", "latest_version() {", '    case "$1" in',
+                *(f"    {name}) true ;;" for name in branches),
+                "    *) return 1 ;;", "    esac", "}", "",
+            ]
+            (tools / "package_updates.sh").write_text("\n".join(lines), encoding="utf-8")
             old_root = VALIDATOR.ROOT
-            old_packages = VALIDATOR.EXPECTED_PACKAGES
             VALIDATOR.ROOT = root
-            VALIDATOR.EXPECTED_PACKAGES = ("alpha",)
             try:
                 errors = []
-                VALIDATOR.validate_updater_package_list(errors)
+                VALIDATOR.validate_updater_package_list(["alpha", "beta"], errors)
+                return errors
             finally:
                 VALIDATOR.ROOT = old_root
-                VALIDATOR.EXPECTED_PACKAGES = old_packages
-        self.assertTrue(
-            any("no branch for alpha" in error for error in errors), errors
-        )
+
+    def test_matching_branches_are_accepted(self):
+        self.assertEqual(self.validate(("alpha", "beta")), [])
+
+    def test_missing_stale_and_duplicate_detectors_are_rejected(self):
+        for branches, message in (
+            (("alpha",), "missing=['beta']"),
+            (("alpha", "beta", "old"), "extra=['old']"),
+            (("alpha", "alpha", "beta"), "duplicates=['alpha']"),
+        ):
+            with self.subTest(branches=branches):
+                errors = self.validate(branches)
+                self.assertTrue(any(message in error for error in errors), errors)
 
 
 class LifecycleCatalogTests(unittest.TestCase):
-    @staticmethod
-    def entry(package):
-        return (
-            f"{package}|/usr/bin/{package}|/home/nivora-test/.config/{package}/state|"
-            f"/usr/share/applications/{package}.desktop|-|-"
+    def test_missing_invalid_and_unsafe_paths_are_rejected(self):
+        state = "/home/nivora-test/.config/alpha/state"
+        required = ["/usr/share/applications/alpha.desktop"]
+        good = {"state_path": state, "required_paths": required}
+        cases = (
+            (None, "/usr/bin/alpha", "invalid lifecycle table"),
+            (good | {"wrong": state}, "/usr/bin/alpha", "invalid lifecycle table"),
+            (good | {"required_paths": []}, "/usr/bin/alpha", "nonempty array"),
+            (good | {"required_paths": required * 2}, "/usr/bin/alpha", "duplicate required paths"),
+            (good | {"required_paths": ["bin/alpha"]}, "/usr/bin/alpha", "canonical absolute path"),
+            (good | {"state_path": "/etc/passwd"}, "/usr/bin/alpha", "state must be inside"),
+            (good | {"state_path": "/home/nivora-test/../../file"}, "/usr/bin/alpha", "canonical absolute path"),
+            (good | {"setuid_path": "/usr/bin/alpha|x"}, "/usr/bin/alpha", "canonical absolute path"),
+            (good, "", "smoke_path needs a canonical absolute path"),
         )
-
-    def validate(self, entries):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            tools = root / ".github/tools"
-            tools.mkdir(parents=True)
-            (tools / "test_package_lifecycle.sh").write_text(
-                "readonly -a lifecycle_package_catalog=(\n"
-                + "\n".join(f"    '{entry}'" for entry in entries)
-                + "\n)\n",
-                encoding="utf-8",
-            )
-            old_root, old_packages = VALIDATOR.ROOT, VALIDATOR.EXPECTED_PACKAGES
-            VALIDATOR.ROOT = root
-            VALIDATOR.EXPECTED_PACKAGES = ("alpha", "beta")
-            try:
+        for lifecycle, command, message in cases:
+            with self.subTest(lifecycle=lifecycle, command=command):
                 errors = []
                 VALIDATOR.validate_lifecycle_catalog(
-                    {package: {"smoke_path": f"/usr/bin/{package}"}
-                     for package in VALIDATOR.EXPECTED_PACKAGES},
-                    errors,
+                    {"alpha": {"smoke_path": command, "lifecycle": lifecycle}}, errors,
                 )
-                return errors
-            finally:
-                VALIDATOR.ROOT, VALIDATOR.EXPECTED_PACKAGES = old_root, old_packages
-
-    def test_matching_catalog_is_accepted(self):
-        self.assertEqual(self.validate([self.entry("alpha"), self.entry("beta")]), [])
-
-    def test_forgotten_package_cannot_skip_the_full_lifecycle_gate(self):
-        errors = self.validate([self.entry("alpha")])
-        self.assertTrue(any("missing=['beta']" in error for error in errors), errors)
-
-    def test_duplicate_package_is_rejected(self):
-        errors = self.validate([self.entry("alpha"), self.entry("beta"), self.entry("alpha")])
-        self.assertTrue(any("duplicate package IDs" in error for error in errors), errors)
-
-    def test_incomplete_and_unsafe_paths_are_rejected(self):
-        valid = self.entry("alpha")
-        cases = {
-            "missing field": (valid.rsplit("|", 1)[0], "six nonempty fields"),
-            "empty field": (valid.replace("|-|-", "||-"), "six nonempty fields"),
-            "relative path": (
-                valid.replace("/usr/share/applications/", "share/applications/"),
-                "canonical absolute path",
-            ),
-            "traversal": (
-                valid.replace(".config/alpha/state", "../../etc/test-state"),
-                "canonical absolute path",
-            ),
-            "dangerous state location": (
-                valid.replace("/home/nivora-test/.config/alpha/state", "/etc/passwd"),
-                "state must be inside",
-            ),
-            "command drift": (
-                valid.replace("/usr/bin/alpha", "/usr/bin/obsolete-command"),
-                "command differs from matrix smoke_path",
-            ),
-        }
-        for name, (entry, expected) in cases.items():
-            with self.subTest(name=name):
-                errors = self.validate([entry, self.entry("beta")])
-                self.assertTrue(any(expected in error for error in errors), errors)
+                self.assertTrue(any(message in error for error in errors), errors)
 
 
 class RecipeStyleTests(unittest.TestCase):
@@ -450,6 +373,16 @@ files() {{ :; }}
         self.assertFalse(
             any("single-quoted" in error for error in errors), errors
         )
+
+    def test_duplicate_assignments_cannot_override_validated_fields(self):
+        for field, assignment in (
+            ("version", "version='9.0'"),
+            ("deps", "deps=('foreign-lib')"),
+            ("sources", "sources+=('https://example.invalid/extra')"),
+        ):
+            with self.subTest(field=field):
+                errors = self.validate("'1.2.3'", extra=assignment + "\n")
+                self.assertIn(f"G0 demo: duplicate top-level assignment: {field}", errors)
 
     def test_proprietary_install_notice(self):
         fields = [
@@ -834,7 +767,7 @@ class PackageLayoutTests(unittest.TestCase):
         self.assertEqual(errors, [])
 
     def test_current_catalog_package_layouts_are_closed(self):
-        for package in VALIDATOR.EXPECTED_PACKAGES:
+        for package in VALIDATOR.recipe_ids(VALIDATOR.ROOT):
             with self.subTest(package=package):
                 package_dir = VALIDATOR.ROOT / package
                 recipe = (package_dir / "Staplerfile").read_text(encoding="utf-8")

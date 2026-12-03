@@ -1,26 +1,13 @@
 #!/bin/bash
 set -euo pipefail
 
-readonly -a PACKAGES=(
-    anidesk
-    antigravity
-    balena-etcher
-    chatgpt
-    claude
-    darling
-    happ
-    netbird
-    opencode
-    parsec
-    pineconemc
-    tailscale
-    telegram
-    yandex-music
-)
 readonly chatgpt_deb_base_url='https://persistent.oaistatic.com/codex-app-prod/linux/deb/latest'
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "${script_dir}/../.." && pwd)"
+package_catalog_ids="$(python3 "${script_dir}/package_catalog.py" ids)" || return 2 2>/dev/null || exit 2
+mapfile -t PACKAGES <<<"$package_catalog_ids"
+readonly -a PACKAGES
 
 die() {
     echo "package_updates: $*" >&2

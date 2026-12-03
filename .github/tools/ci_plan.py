@@ -6,19 +6,18 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
-import tomllib
 from pathlib import Path
 
+from package_catalog import read_packages
+
 ROOT = Path(__file__).resolve().parents[2]
-MATRIX_PATH = ROOT / ".github/support-matrix.toml"
-COMMON_PREFIXES = (".github/",)
 COMMON_FILES = {"stapler-repo.toml"}
 
 
-def package_ids() -> list[str]:
-    with MATRIX_PATH.open("rb") as stream:
-        matrix = tomllib.load(stream)
-    return sorted(package["id"] for package in matrix["packages"])
+def is_common_change(path: str) -> bool:
+    if path.startswith(".github/docs/") and path.endswith(".md"):
+        return False
+    return path in COMMON_FILES or path.startswith(".github/")
 
 
 def classify_paths(paths: list[str], packages: list[str]) -> tuple[list[str], bool]:
@@ -28,10 +27,7 @@ def classify_paths(paths: list[str], packages: list[str]) -> tuple[list[str], bo
         for package in packages
         if any(path == package or path.startswith(f"{package}/") for path in normalized)
     )
-    full = any(
-        path in COMMON_FILES or path.startswith(COMMON_PREFIXES)
-        for path in normalized
-    )
+    full = any(is_common_change(path) for path in normalized)
     # Shared build, updater and validation changes can affect every package,
     # including when the same PR also edits an individual recipe.
     if full:
@@ -80,15 +76,15 @@ def main() -> int:
     parser.add_argument("--github-output", type=Path)
     args = parser.parse_args()
 
-    packages = package_ids()
     try:
+        packages = list(read_packages(ROOT))
         if args.packages is not None:
             selected, full = parse_requested(args.packages, packages)
             paths: list[str] = []
         else:
             paths = changed_paths(args.base, args.head)
             selected, full = classify_paths(paths, packages)
-    except ValueError as error:
+    except (OSError, ValueError) as error:
         parser.error(str(error))
 
     payload = {

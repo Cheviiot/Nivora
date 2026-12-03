@@ -8,6 +8,7 @@ from unittest import mock
 
 
 MODULE_PATH = Path(__file__).resolve().parents[1] / "tools/ci_plan.py"
+sys.path.insert(0, str(MODULE_PATH.parent))
 SPEC = importlib.util.spec_from_file_location("ci_plan", MODULE_PATH)
 assert SPEC and SPEC.loader
 CI_PLAN = importlib.util.module_from_spec(SPEC)
@@ -42,7 +43,14 @@ class ClassifyPathsTests(unittest.TestCase):
 
     def test_unrelated_docs_do_not_schedule_builds(self):
         self.assertEqual(
-            CI_PLAN.classify_paths(["README.md"], self.packages), ([], False)
+            CI_PLAN.classify_paths(["README.md", ".github/docs/installation.md"], self.packages),
+            ([], False),
+        )
+
+    def test_non_documentation_path_still_requests_a_full_build(self):
+        self.assertEqual(
+            CI_PLAN.classify_paths([".github/docs/script.sh"], self.packages),
+            (self.packages, True),
         )
 
     def test_requested_packages_are_checked(self):

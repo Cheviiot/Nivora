@@ -5,8 +5,6 @@ set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "${script_dir}/../.." && pwd)"
-# shellcheck source=.github/tools/lib/source_cache.sh
-source "${script_dir}/lib/source_cache.sh"
 # shellcheck source=.github/tools/lib/alt_branch.sh
 source "${script_dir}/lib/alt_branch.sh"
 # shellcheck source=.github/tools/lib/alt_builder.sh
@@ -16,25 +14,10 @@ cd "$repo_root"
 branch="$(nivora_alt_branch)"
 base_image="$(nivora_alt_branch_image "$branch")"
 readonly rpm_image="nivora-lifecycle-${branch}:$$"
-readonly cache_volume="nivora-lifecycle-${branch}-cache-$$"
 
-# package | command | persistent state marker | desktop/unit | icon | sandbox
-readonly -a lifecycle_package_catalog=(
-    'anidesk|/usr/bin/anidesk|/home/nivora-test/.config/anidesk/nivora-lifecycle-state|/usr/share/applications/anidesk.desktop|/usr/share/icons/hicolor/256x256/apps/anidesk.png|/usr/lib/anidesk/chrome-sandbox'
-    'antigravity|/usr/bin/antigravity|/home/nivora-test/.config/Antigravity/nivora-lifecycle-state|/usr/share/applications/antigravity.desktop|/usr/share/icons/hicolor/256x256/apps/com.google.Antigravity.png|/opt/antigravity/chrome-sandbox'
-    'balena-etcher|/usr/bin/balena-etcher|/home/nivora-test/.config/balena-etcher/nivora-lifecycle-state|/usr/share/applications/balena-etcher.desktop|/usr/share/pixmaps/balena-etcher.png|/usr/lib/balena-etcher/chrome-sandbox'
-    'chatgpt|/usr/bin/chatgpt|/home/nivora-test/.config/ChatGPT/nivora-lifecycle-state|/usr/share/applications/chatgpt.desktop|/usr/share/pixmaps/chatgpt.png|-'
-    'claude|/usr/bin/claude-desktop|/home/nivora-test/.config/Claude/nivora-lifecycle-state|/usr/share/applications/com.anthropic.Claude.desktop|/usr/share/icons/hicolor/128x128/apps/claude-desktop.png|/usr/lib/claude-desktop/chrome-sandbox'
-    'darling|/usr/bin/darling|/home/nivora-test/.darling/nivora-lifecycle-state|/usr/bin/darlingserver|/usr/libexec/darling/usr/bin/uname|/usr/bin/darling'
-    'happ|/usr/bin/happ|/home/nivora-test/.config/happ/nivora-lifecycle-state|/usr/share/applications/Happ.desktop|/usr/lib/systemd/system/happd.service|-'
-    'netbird|/usr/bin/netbird|/var/lib/netbird/nivora-lifecycle-state|/usr/lib/systemd/system/netbird.service|-|-'
-    'opencode|/usr/bin/opencode-desktop|/home/nivora-test/.config/opencode/nivora-lifecycle-state|/usr/share/applications/ai.opencode.desktop.desktop|/usr/share/icons/hicolor/128x128/apps/ai.opencode.png|/opt/OpenCode/chrome-sandbox'
-    'parsec|/usr/bin/parsecd|/home/nivora-test/.parsec/nivora-lifecycle-state|/usr/share/applications/parsecd.desktop|/usr/share/icons/hicolor/256x256/apps/parsecd.png|-'
-    'pineconemc|/usr/bin/pineconemc|/home/nivora-test/.config/pineconemc/nivora-lifecycle-state|/usr/share/applications/io.github.elyprismlauncher.ElyPrismLauncher.desktop|/usr/share/icons/hicolor/scalable/apps/io.github.elyprismlauncher.ElyPrismLauncher.svg|-'
-    'tailscale|/usr/bin/tailscale|/var/lib/tailscale/nivora-lifecycle-state|/usr/lib/systemd/system/tailscaled.service|-|-'
-    'telegram|/usr/bin/telegram-desktop|/home/nivora-test/.config/telegram-desktop/nivora-lifecycle-state|/usr/share/applications/org.telegram.desktop.desktop|/usr/share/icons/hicolor/256x256/apps/org.telegram.desktop.png|-'
-    'yandex-music|/usr/bin/yandex-music|/home/nivora-test/.config/yandex-music/nivora-lifecycle-state|/usr/share/applications/yandexmusic.desktop|/usr/share/icons/hicolor/256x256/apps/yandexmusic.png|/opt/YandexMusic/chrome-sandbox'
-)
+lifecycle_catalog="$(python3 "${script_dir}/package_catalog.py" lifecycle)" || exit 2
+mapfile -t lifecycle_package_catalog <<<"$lifecycle_catalog"
+readonly -a lifecycle_package_catalog
 
 declare -a lifecycle_packages=("${lifecycle_package_catalog[@]}")
 if [[ -n "${NIVORA_LIFECYCLE_PACKAGES:-}" ]]; then
@@ -101,10 +84,8 @@ done
 
 work_dir="$(mktemp -d)"
 docker_config=''
-source_cache="${NIVORA_SOURCE_CACHE:-${XDG_CACHE_HOME:-${HOME}/.cache}/stplr/dl}"
 
 cleanup() {
-    "$engine" volume rm "$cache_volume" >/dev/null 2>&1 || true
     "$engine" image rm "$rpm_image" >/dev/null 2>&1 || true
     find "$work_dir" -mindepth 1 -delete
     rmdir "$work_dir"
@@ -139,11 +120,6 @@ if [[ "${#missing[@]}" -gt 0 ]]; then
     "${script_dir}/clean_build.sh" "${missing[@]}"
 fi
 "${script_dir}/verify_artifacts.sh" "${packages[@]}"
-
-"$engine" volume create "$cache_volume" >/dev/null
-import_stplr_source_cache \
-    "$engine" "$rpm_image" "$cache_volume" "$work_dir" "$source_cache" \
-    "${packages[@]}"
 
 build_previous_rpm() {
     local package="$1"
@@ -288,8 +264,12 @@ esac
 
 useradd --create-home nivora-test
 
-IFS='|' read -r package command_path state_path expected_a expected_b sandbox_path \
-    <<<"${LIFECYCLE_ENTRY:?LIFECYCLE_ENTRY is required}"
+IFS='|' read -r -a lifecycle_fields <<<"${LIFECYCLE_ENTRY:?LIFECYCLE_ENTRY is required}"
+package="${lifecycle_fields[0]}"
+command_path="${lifecycle_fields[1]}"
+state_path="${lifecycle_fields[2]}"
+setuid_path="${lifecycle_fields[3]}"
+required_paths=("${lifecycle_fields[@]:4}")
 mapfile -t artifacts < <(find "/repo/${package}" -maxdepth 1 -type f -name '*.rpm' -print)
 [[ "${#artifacts[@]}" -eq 1 ]]
 artifact="${artifacts[0]}"
@@ -425,11 +405,12 @@ fi
 rpm -q "$system_name"
 [[ "$(rpm -q --queryformat '%{EPOCHNUM}:%{VERSION}-%{RELEASE}' "$system_name")" == "$current_evr" ]]
 test -x "$command_path"
-[[ "$expected_a" == '-' ]] || test -e "$expected_a"
-[[ "$expected_b" == '-' ]] || test -e "$expected_b"
-if [[ "$sandbox_path" != '-' ]]; then
-    test -f "$sandbox_path"
-    [[ "$(stat -c '%U:%G:%a' "$sandbox_path")" == 'root:root:4755' ]]
+for path in "${required_paths[@]}"; do
+    test -e "$path"
+done
+if [[ "$setuid_path" != '-' ]]; then
+    test -f "$setuid_path"
+    [[ "$(stat -c '%U:%G:%a' "$setuid_path")" == 'root:root:4755' ]]
 fi
 if [[ "$package" == darling ]]; then
     test -x /usr/bin/darling-desktop

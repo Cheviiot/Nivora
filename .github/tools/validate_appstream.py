@@ -11,6 +11,7 @@ import argparse
 import configparser
 import posixpath
 import re
+import shlex
 import stat
 import subprocess
 import sys
@@ -240,19 +241,19 @@ def extract_metadata(rpm: Path, paths: tuple[str, str], destination: Path) -> No
             raise ValidationError(f"RPM archive lacks required regular file {path}")
 
 
-def resolves_to_file(entries: dict[str, PayloadEntry], path: str) -> bool:
+def resolve_file(entries: dict[str, PayloadEntry], path: str) -> PayloadEntry | None:
     seen: set[str] = set()
     while path not in seen:
         seen.add(path)
         entry = entries.get(path)
         if entry is None:
-            return False
+            return None
         if stat.S_ISREG(entry.mode):
-            return True
+            return entry
         if not stat.S_ISLNK(entry.mode) or not entry.link:
-            return False
+            return None
         path = posixpath.normpath(posixpath.join(posixpath.dirname(path), entry.link))
-    return False
+    return None
 
 
 def require_icon(icon: str, entries: dict[str, PayloadEntry], label: str) -> None:
@@ -275,8 +276,49 @@ def require_icon(icon: str, entries: dict[str, PayloadEntry], label: str) -> Non
                 )
             )
         ]
-    if not any(resolves_to_file(entries, candidate) for candidate in candidates):
+    if not any(resolve_file(entries, candidate) for candidate in candidates):
         raise ValidationError(f"{label} {icon!r} has no file in the RPM payload")
+
+
+def desktop_string(value: str) -> str:
+    escapes = {"s": " ", "n": "\n", "t": "\t", "r": "\r", "\\": "\\"}
+    return re.sub(r"\\([sntr\\])", lambda match: escapes[match.group(1)], value)
+
+
+def desktop_exec_program(value: str) -> str:
+    try:
+        arguments = shlex.split(desktop_string(value), comments=False, posix=True)
+    except ValueError as error:
+        raise ValidationError(f"invalid desktop Exec: {error}") from error
+    if arguments and arguments[0] in {"env", "/usr/bin/env", "/bin/env"}:
+        start = 1
+        while start < len(arguments) and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", arguments[start]):
+            start += 1
+        arguments = arguments[start:]
+    if not arguments:
+        raise ValidationError("desktop Exec has no program")
+    if "%" in arguments[0].replace("%%", ""):
+        raise ValidationError("desktop Exec uses a field code as part of the program name")
+    return arguments[0].replace("%%", "%")
+
+
+def require_desktop_executable(
+    program: str, entries: dict[str, PayloadEntry], label: str,
+) -> None:
+    if not program or any(character in program for character in "\n\r\t\0"):
+        raise ValidationError(f"{label} has an invalid program")
+    if program.startswith("/"):
+        candidates = [posixpath.normpath(program)]
+    elif "/" not in program:
+        candidates = [f"{directory}/{program}" for directory in ("/usr/bin", "/usr/sbin", "/bin", "/sbin")]
+    else:
+        raise ValidationError(f"{label} uses a relative path {program!r}")
+
+    for candidate in candidates:
+        entry = resolve_file(entries, candidate)
+        if entry is not None and entry.mode & 0o111:
+            return
+    raise ValidationError(f"{label} {program!r} has no executable file in the RPM payload")
 
 
 def validate_desktop(path: Path, entries: dict[str, PayloadEntry]) -> None:
@@ -285,12 +327,16 @@ def validate_desktop(path: Path, entries: dict[str, PayloadEntry]) -> None:
     parser.optionxform = str
     try:
         parser.read_string(path.read_text(encoding="utf-8"))
-        icon = parser.get("Desktop Entry", "Icon")
-    except (configparser.Error, OSError, UnicodeError) as error:
+        desktop = parser["Desktop Entry"]
+        icon = desktop["Icon"]
+    except (configparser.Error, KeyError, OSError, UnicodeError) as error:
         raise ValidationError(f"desktop entry has no valid Icon: {error}") from error
-    escapes = {"s": " ", "n": "\n", "t": "\t", "r": "\r", "\\": "\\"}
-    icon = re.sub(r"\\([sntr\\])", lambda match: escapes[match.group(1)], icon)
-    require_icon(icon, entries, "desktop Icon")
+
+    require_icon(desktop_string(icon), entries, "desktop Icon")
+    if "Exec" in desktop:
+        require_desktop_executable(desktop_exec_program(desktop["Exec"]), entries, "desktop Exec")
+    if "TryExec" in desktop:
+        require_desktop_executable(desktop_string(desktop["TryExec"]), entries, "desktop TryExec")
 
 
 def validate_rpm(package: str, expected: Metadata, rpm: Path) -> None:

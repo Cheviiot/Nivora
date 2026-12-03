@@ -56,6 +56,7 @@ homepage='https://example.com/'
             path: CHECK.PayloadEntry(0o100644, "")
             for path in (self.metainfo_path, self.desktop_path, self.icon_path)
         }
+        self.manifest["/usr/bin/demo"] = CHECK.PayloadEntry(0o100755, "")
         self.payload_xml = metadata_xml()
         self.desktop = "[Desktop Entry]\nType=Application\nName=Demo\nExec=demo\nIcon=demo\n"
 
@@ -143,6 +144,7 @@ homepage='https://example.com/'
                         f"/usr/share/applications/{desktop}", self.icon_path,
                     )
                 }
+                self.manifest["/usr/bin/demo"] = CHECK.PayloadEntry(0o100755, "")
                 self.validate_payload()
 
     def test_missing_metainfo_or_declared_desktop_is_rejected(self):
@@ -241,6 +243,28 @@ homepage='https://example.com/'
             self.validate_payload()
         self.manifest[target] = CHECK.PayloadEntry(0o120777, self.icon_path)
         with self.assertRaisesRegex(CHECK.ValidationError, "Icon.*no file"):
+            self.validate_payload()
+
+    def test_exec_must_resolve_to_an_executable_in_the_rpm(self):
+        for entry in (None, CHECK.PayloadEntry(0o100644, ""), CHECK.PayloadEntry(0o040755, "")):
+            with self.subTest(entry=entry):
+                if entry is None:
+                    self.manifest.pop("/usr/bin/demo", None)
+                else:
+                    self.manifest["/usr/bin/demo"] = entry
+                with self.assertRaisesRegex(CHECK.ValidationError, "Exec.*no executable"):
+                    self.validate_payload()
+
+    def test_env_exec_can_use_a_quoted_absolute_path_through_a_packaged_link(self):
+        self.desktop = self.desktop.replace(
+            "Exec=demo", 'Exec=env QT_STYLE_OVERRIDE=Fusion "/opt/Demo App/launch" %U\nTryExec=/usr/bin/demo',
+        )
+        self.manifest["/opt/Demo App/launch"] = CHECK.PayloadEntry(0o120777, "../../usr/bin/demo")
+        self.validate_payload()
+
+    def test_tryexec_must_also_exist(self):
+        self.desktop += "TryExec=outdated-wrapper\n"
+        with self.assertRaisesRegex(CHECK.ValidationError, "TryExec.*outdated-wrapper"):
             self.validate_payload()
 
     def test_native_desktop_failure_is_propagated(self):

@@ -110,7 +110,7 @@
       <h3><a href="telegram/README.md"><img src="telegram/org.telegram.desktop.png" width="64" height="64" alt=""><br>Telegram Desktop</a></h3>
       <p>Чаты, группы, каналы и файлы на компьютере.</p>
       <!-- package-meta:telegram -->
-      <p><sub>Версия <code>7.5.0</code> · <code>amd64</code></sub></p>
+      <p><sub>Версия <code>7.5.1</code> · <code>amd64</code></sub></p>
       <!-- /package-meta:telegram -->
       <p><a href="telegram/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://desktop.telegram.org/">Сайт</a></p>
     </td>

@@ -1,5 +1,5 @@
 name='telegram'
-version='7.5.0'
+version='7.5.1'
 release=1
 
 summary='Desktop messaging with chat synchronization'
@@ -52,7 +52,7 @@ sources=(
 )
 
 checksums=(
-	'sha256:672d1daaa482a4f1c20027b4b5d50e51bf61ecf03c39a5640703ca91948d4e38'
+	'sha256:63978db83de7e174674db0318db3ad89ac5d7be355cd893c8101709583513485'
 	'sha256:8ceb3f6aea1003f84f1b5757cd857f8237b294bb18456e5e0e54d96e6fff04ba'
 	'sha256:3fb1400c7dc9bbc3b5cb3ffedcbf4a9b09c53e28b57a7ff33a8a6b9048864090'
 	'sha256:f3ad1b5ecdc1c9e5ab3719a0b084a3e0b4fc87ad424fbf81043df9637be3d1f5'

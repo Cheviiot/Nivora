@@ -36,7 +36,7 @@
       <h3><a href="antigravity/README.md"><img src="antigravity/com.google.Antigravity.png" width="64" height="64" alt=""><br>Google Antigravity App</a></h3>
       <p>ИИ-агенты Google для параллельной работы над задачами.</p>
       <!-- package-meta:antigravity -->
-      <p><sub>Версия <code>2.37.0</code> · <code>amd64</code> <code>arm64</code></sub></p>
+      <p><sub>Версия <code>2.38.0</code> · <code>amd64</code> <code>arm64</code></sub></p>
       <!-- /package-meta:antigravity -->
       <p><a href="antigravity/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://antigravity.google/download/">Сайт</a></p>
     </td>

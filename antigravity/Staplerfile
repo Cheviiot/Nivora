@@ -1,7 +1,7 @@
 name='antigravity'
-version='2.37.0'
+version='2.38.0'
 release=1
-upstream_hub='2.37.0-6712985268387840'
+upstream_hub='2.38.0-6251994718011392'
 
 summary='Manage AI agents and projects with Google Antigravity'
 summary_ru='Работа с ИИ-агентами и проектами Google Antigravity'
@@ -48,7 +48,7 @@ sources=(
 	'local:///com.google.Antigravity.metainfo.xml?nivora=antigravity'
 )
 checksums=(
-	'sha256:a415d936e682172e9309bac93617ff5c885803cc8aef187bb82ce27b1e049ab9'
+	'sha256:09d3d563c25432fc64ab512514858abeb43c0b0535070e0ff16e72da07abc5c9'
 	'sha256:957ab13288c26cc4bca3de59e1b6402a2b5c00c776245e3b1a3d3ad25ed32885'
 	'sha256:473b6dc66930847fa137b44bdf675dfaca324467319acaac45b320892d79a64a'
 	'sha256:8ec9c51acc82c9746ba85f34850d1b1c5ba529cafd00c4671d4e8235f0f2bf2e'
@@ -67,7 +67,7 @@ sources_arm64=(
 	'local:///com.google.Antigravity.metainfo.xml?nivora=antigravity'
 )
 checksums_arm64=(
-	'sha256:07bd5466f62cb85345091ad085c60395497b2160ec849d9b185b877e3ed58e90'
+	'sha256:63ecab63b42f6802c2ce511296a89a874c03009354fddf17dd080c41655f0cc2'
 	'sha256:957ab13288c26cc4bca3de59e1b6402a2b5c00c776245e3b1a3d3ad25ed32885'
 	'sha256:473b6dc66930847fa137b44bdf675dfaca324467319acaac45b320892d79a64a'
 	'sha256:8ec9c51acc82c9746ba85f34850d1b1c5ba529cafd00c4671d4e8235f0f2bf2e'

@@ -45,7 +45,7 @@
       <h3><a href="chatgpt/README.md"><img src="chatgpt/com.openai.chatgpt.png" width="64" height="64" alt=""><br>ChatGPT</a></h3>
       <p>Чат, файлы, проекты и Codex в настольном приложении OpenAI.</p>
       <!-- package-meta:chatgpt -->
-      <p><sub>Версия <code>26.1123.101703</code> · <code>amd64</code> <code>arm64</code></sub></p>
+      <p><sub>Версия <code>26.1201.41126</code> · <code>amd64</code> <code>arm64</code></sub></p>
       <!-- /package-meta:chatgpt -->
       <p><a href="chatgpt/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://learn.chatgpt.com/docs/app">Сайт</a></p>
     </td>
@@ -56,7 +56,7 @@
       <h3><a href="claude/README.md"><img src="claude/com.anthropic.Claude.png" width="64" height="64" alt=""><br>Claude</a></h3>
       <p>Чат, Cowork и Claude Code. <a href="claude/README.md#cowork">Требования Cowork</a>.</p>
       <!-- package-meta:claude -->
-      <p><sub>Версия <code>18.19841.1</code> · <code>amd64</code> <code>arm64</code></sub></p>
+      <p><sub>Версия <code>18.35363.2</code> · <code>amd64</code> <code>arm64</code></sub></p>
       <!-- /package-meta:claude -->
       <p><a href="claude/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://code.claude.com/docs/en/desktop-linux">Сайт</a></p>
     </td>

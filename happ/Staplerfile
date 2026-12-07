@@ -1,5 +1,5 @@
 name='happ'
-version='4.8.14'
+version='4.8.17'
 release=1
 
 summary='Graphical proxy client based on Xray'
@@ -46,7 +46,7 @@ sources=(
 	'local:///render-desktop-icon.py'
 )
 checksums=(
-	'sha256:b31d9a213331b70d7d1a573e3f041daca68ba058cde5e88b247a79f4455cff9c'
+	'sha256:d37d5f4b5206d2fcdaa4bdb23f2d59099407259267c743c0b6a93c87b9a70b4b'
 	'sha256:5b0106dda286b039d6bdce45208f44ea3eb7a2deb4e00455190ce7a07177dde0'
 	'sha256:fa4d741a4e2df82b0a19291e2c7bad4a8753a1e59237b2bfe5fef7de8c22efd2'
 	'sha256:af47a069497a8063b9028549dc6db111776589818c6165c7a46cb8b25a822ead'
@@ -67,7 +67,7 @@ sources_arm64=(
 	'local:///render-desktop-icon.py'
 )
 checksums_arm64=(
-	'sha256:f79af250c4407f58805d51cd7860e1959be108c12c1d8ab71dbb601a4c2cc3e5'
+	'sha256:f46e3d4dcd631eed674c79308b0f3de0c688bf6f51ebb5c2ac8ee4927af89484'
 	'sha256:5b0106dda286b039d6bdce45208f44ea3eb7a2deb4e00455190ce7a07177dde0'
 	'sha256:fa4d741a4e2df82b0a19291e2c7bad4a8753a1e59237b2bfe5fef7de8c22efd2'
 	'sha256:af47a069497a8063b9028549dc6db111776589818c6165c7a46cb8b25a822ead'

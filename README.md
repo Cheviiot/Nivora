@@ -81,7 +81,7 @@
       <h3><a href="happ/README.md"><img src="happ/Happ.png" width="64" height="64" alt=""><br>Happ</a></h3>
       <p>Прокси-клиент Xray с импортом подписок и настроек.</p>
       <!-- package-meta:happ -->
-      <p><sub>Версия <code>4.8.14</code> · <code>amd64</code> <code>arm64</code></sub></p>
+      <p><sub>Версия <code>4.8.17</code> · <code>amd64</code> <code>arm64</code></sub></p>
       <!-- /package-meta:happ -->
       <p><a href="happ/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://happ.info/">Сайт</a></p>
     </td>

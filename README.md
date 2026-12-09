@@ -45,7 +45,7 @@
       <h3><a href="chatgpt/README.md"><img src="chatgpt/com.openai.chatgpt.png" width="64" height="64" alt=""><br>ChatGPT</a></h3>
       <p>Чат, файлы, проекты и Codex в настольном приложении OpenAI.</p>
       <!-- package-meta:chatgpt -->
-      <p><sub>Версия <code>26.1201.41126</code> · <code>amd64</code> <code>arm64</code></sub></p>
+      <p><sub>Версия <code>26.1204.51411</code> · <code>amd64</code> <code>arm64</code></sub></p>
       <!-- /package-meta:chatgpt -->
       <p><a href="chatgpt/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://learn.chatgpt.com/docs/app">Сайт</a></p>
     </td>
@@ -65,7 +65,7 @@
       <h3><a href="opencode/README.md"><img src="opencode/ai.opencode.desktop.png" width="64" height="64" alt=""><br>OpenCode</a></h3>
       <p>Открытый ИИ-агент для разработки. Выбирайте провайдера моделей и ведите несколько сессий над проектом.</p>
       <!-- package-meta:opencode -->
-      <p><sub>Версия <code>2.4.6</code> · <code>amd64</code> <code>arm64</code></sub></p>
+      <p><sub>Версия <code>2.5.0</code> · <code>amd64</code> <code>arm64</code></sub></p>
       <!-- /package-meta:opencode -->
       <p><a href="opencode/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://opencode.ai">Сайт</a></p>
     </td>

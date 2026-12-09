@@ -1,8 +1,8 @@
 name='chatgpt'
-version='26.1201.41126'
+version='26.1204.51411'
 release=1
-source_fingerprint_amd64='2909754575d9e62dc39c55229e41a735b0d405725ca4903f812efa9ff8ddc377'
-source_fingerprint_arm64='3931237c9db49c87000786f1fe7867e1a933ffd3556520c0ee588e40c6e55a1e'
+source_fingerprint_amd64='b0f3bad0c6c0704508195fa8b8a91a411f60a0c0d02ccf7bd633279d7f94e099'
+source_fingerprint_arm64='4767a71e45cc262a5b196f9fc79609b76b7d650202ab263a78f38c1b68b2848e'
 
 summary='ChatGPT desktop app with integrated Codex'
 summary_ru='Настольное приложение ChatGPT со встроенным Codex'
@@ -45,7 +45,7 @@ sources=(
 	'local:///patch-documents-dir.py'
 )
 checksums=(
-	'sha256:d36ae731696996058332c2b03961c19e752e5c33015d425b8068c25f87695aa6'
+	'sha256:cdff488cc528d4ddcf74356d5a809ddd139e8e8d8b7f4cce3e309a439c553871'
 	'sha256:cfe031774dd6aabdceca35338f329bc4844592767d043b7b4a56d8fb097dffd0'
 	'sha256:6544c190e00521350d272715fd8e5d359cf080f37be089c45c9a76e9c78e4d8b'
 	'sha256:5cb8f6d48aa4668285d2d2645ec34d6b2e54894937cbe8fee329ea36608a71a5'
@@ -60,7 +60,7 @@ sources_arm64=(
 	'local:///patch-documents-dir.py'
 )
 checksums_arm64=(
-	'sha256:d7bb5810b4f79c50b9cb6af1e7841ab6b202ea8593f80f02e103d68a86604c5b'
+	'sha256:c81cfc61fba6479d9747f2d942c910f9a00771b1eb72f6034b661cfc06c75305'
 	'sha256:cfe031774dd6aabdceca35338f329bc4844592767d043b7b4a56d8fb097dffd0'
 	'sha256:6544c190e00521350d272715fd8e5d359cf080f37be089c45c9a76e9c78e4d8b'
 	'sha256:5cb8f6d48aa4668285d2d2645ec34d6b2e54894937cbe8fee329ea36608a71a5'

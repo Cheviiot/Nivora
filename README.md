@@ -155,7 +155,7 @@
       <h3><a href="yandex-music/README.md"><img src="yandex-music/yandexmusic.png" width="64" height="64" alt=""><br>Яндекс Музыка</a></h3>
       <p>Музыка, «Моя волна» и подборки на ваш вкус в приложении Яндекса.</p>
       <!-- package-meta:yandex-music -->
-      <p><sub>Версия <code>5.130.1</code> · <code>amd64</code></sub></p>
+      <p><sub>Версия <code>5.131.0</code> · <code>amd64</code></sub></p>
       <!-- /package-meta:yandex-music -->
       <p><a href="yandex-music/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://music.yandex.ru/download/">Сайт</a></p>
     </td>

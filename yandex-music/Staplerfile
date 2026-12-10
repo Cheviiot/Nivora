@@ -1,6 +1,6 @@
 name='yandex-music'
-version='5.130.1'
-release=2
+version='5.131.0'
+release=1
 
 summary='Music with personalized recommendations'
 summary_ru='Музыка с персональными рекомендациями'
@@ -41,7 +41,7 @@ sources=(
 	'local:///yandexmusic.metainfo.xml?nivora=yandex-music'
 )
 checksums=(
-	'sha256:da6e434972598c2e1dcba04595edae503df1b7bb367904cda2202db547ad0246'
+	'sha256:eddaf4838625c3c0663b586ccabb71368a26b77186aba161ddb0275caffa1153'
 	'sha256:487360caa13863693763b1323906fbc835ffcf6bad90318191133e0fcab19883'
 	'sha256:b6f6329ada2bb1b4cfd8c3fa360d70407da7012c7236f558215754d955374316'
 )

@@ -56,7 +56,7 @@
       <h3><a href="claude/README.md"><img src="claude/com.anthropic.Claude.png" width="64" height="64" alt=""><br>Claude</a></h3>
       <p>Чат, Cowork и Claude Code. <a href="claude/README.md#cowork">Требования Cowork</a>.</p>
       <!-- package-meta:claude -->
-      <p><sub>Версия <code>18.57950.1</code> · <code>amd64</code> <code>arm64</code></sub></p>
+      <p><sub>Версия <code>18.57950.2</code> · <code>amd64</code> <code>arm64</code></sub></p>
       <!-- /package-meta:claude -->
       <p><a href="claude/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://code.claude.com/docs/en/desktop-linux">Сайт</a></p>
     </td>

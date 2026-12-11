@@ -90,7 +90,7 @@
       <h3><a href="tailscale/README.md"><img src=".github/assets/tailscale.svg" width="64" height="64" alt=""><br>Tailscale</a></h3>
       <p>Частная сеть для ваших устройств на базе WireGuard. В Linux — через командную строку.</p>
       <!-- package-meta:tailscale -->
-      <p><sub>Версия <code>1.106.4</code> · <code>amd64</code> <code>arm64</code></sub></p>
+      <p><sub>Версия <code>1.106.5</code> · <code>amd64</code> <code>arm64</code></sub></p>
       <!-- /package-meta:tailscale -->
       <p><a href="tailscale/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://tailscale.com">Сайт</a></p>
     </td>

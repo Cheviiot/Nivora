@@ -1,5 +1,5 @@
 name='tailscale'
-version='1.106.4'
+version='1.106.5'
 release=1
 
 summary='Private networking with WireGuard encryption'
@@ -34,7 +34,7 @@ sources=(
 )
 
 checksums=(
-	'sha256:b2ed0c7b6109669d690ceef57e9112a0fc24f45c5cafacdc2ae999a91d1050f1'
+	'sha256:260dac5f494b7cac5f15afcf52231295e225d7d4200d3cee5af8ba53bc6ccf60'
 	'sha256:fc0e166481e2f97c21dca773ad4bfe673842268935ce1628c14b96af98e70555'
 	'sha256:3c7a7d6d7f09890d5e682901acaeb12bda9542fc6450a709c9dc296a91e726a5'
 )
@@ -46,7 +46,7 @@ sources_arm64=(
 )
 
 checksums_arm64=(
-	'sha256:60f9338104b1fef6cb1a9bfc2343ada46af245f31ec725851df267b8fa4d987d'
+	'sha256:1b73d75f98f3cbc86783b6a8354e1c1935946b025703311cf3dee2ba473b0c14'
 	'sha256:fc0e166481e2f97c21dca773ad4bfe673842268935ce1628c14b96af98e70555'
 	'sha256:3c7a7d6d7f09890d5e682901acaeb12bda9542fc6450a709c9dc296a91e726a5'
 )

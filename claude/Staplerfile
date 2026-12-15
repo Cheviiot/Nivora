@@ -1,5 +1,5 @@
 name='claude'
-version='19.9903.1'
+version='19.28495.1'
 release=1
 
 summary='Claude desktop app with Chat, Cowork, and Claude Code'
@@ -42,7 +42,7 @@ sources=(
 	'local:///com.anthropic.Claude.metainfo.xml?nivora=claude'
 )
 checksums=(
-	'sha256:8b615bee7356063648abccaf8e8213bfd0bea095f57fb25415d0ab207a333ae3'
+	'sha256:ee0369ee509df6869a6181ea3cf25d0815a8fb802899ab5951b262e468f5b011'
 	'sha256:be51081c0e0b2eec3489c25da38194dccf68fe7445928b32c30e1b8051eb557b'
 	'sha256:cbdb8c1be73ce581ffa84df5608d1ff80a56be917bb7490b8774b325c40b13cd'
 	'sha256:86cafacaf7f5df2b5efa46b18aa43e62581ee315b162f7a526703e0203645980'
@@ -55,7 +55,7 @@ sources_arm64=(
 	'local:///com.anthropic.Claude.metainfo.xml?nivora=claude'
 )
 checksums_arm64=(
-	'sha256:7bf6ae490c122f41d1ee5a7af7d4c035e87c44eebe346baab8e19bc2153194c0'
+	'sha256:a86f623df99609d518b9bb9faa5b306c3af6e7f6aaf6708650a7d3ce5b52224b'
 	'sha256:be51081c0e0b2eec3489c25da38194dccf68fe7445928b32c30e1b8051eb557b'
 	'sha256:cbdb8c1be73ce581ffa84df5608d1ff80a56be917bb7490b8774b325c40b13cd'
 	'sha256:86cafacaf7f5df2b5efa46b18aa43e62581ee315b162f7a526703e0203645980'

@@ -56,7 +56,7 @@
       <h3><a href="claude/README.md"><img src="claude/com.anthropic.Claude.png" width="64" height="64" alt=""><br>Claude</a></h3>
       <p>Чат, Cowork и Claude Code. <a href="claude/README.md#cowork">Требования Cowork</a>.</p>
       <!-- package-meta:claude -->
-      <p><sub>Версия <code>19.28495.1</code> · <code>amd64</code> <code>arm64</code></sub></p>
+      <p><sub>Версия <code>19.39161.1</code> · <code>amd64</code> <code>arm64</code></sub></p>
       <!-- /package-meta:claude -->
       <p><a href="claude/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://code.claude.com/docs/en/desktop-linux">Сайт</a></p>
     </td>
@@ -101,7 +101,7 @@
       <h3><a href="netbird/README.md"><img src=".github/assets/netbird.svg" width="64" height="64" alt=""><br>NetBird</a></h3>
       <p>Частная сеть WireGuard для устройств и серверов. Клиент командной строки с системной службой.</p>
       <!-- package-meta:netbird -->
-      <p><sub>Версия <code>0.85.1</code> · <code>amd64</code> <code>arm64</code></sub></p>
+      <p><sub>Версия <code>0.85.2</code> · <code>amd64</code> <code>arm64</code></sub></p>
       <!-- /package-meta:netbird -->
       <p><a href="netbird/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://netbird.io">Сайт</a></p>
     </td>

@@ -1,5 +1,5 @@
 name='netbird'
-version='0.85.1'
+version='0.85.2'
 release=1
 
 summary='Peer-to-peer private networking with WireGuard'
@@ -31,7 +31,7 @@ sources=(
 	'local:///netbird.sysconfig'
 )
 checksums=(
-	'sha256:968da59cf5b510f9a87f571d5e74ec191d1df768476dd256429fdbf99a62df0c'
+	'sha256:1bc4c4c2349919c64a3686df5c92ce4dd562a1d612d43d2af55035c656d0bf00'
 	'sha256:d1929d1c902ffd7b5774eb03b5e11243d910f28acacc601e7d1a045b18419ace'
 	'sha256:9a7da6daa92bddaf0fd2286cbbe2688291cb0bdc84fe3b9935fb2df84bdedea3'
 )
@@ -41,7 +41,7 @@ sources_arm64=(
 	'local:///netbird.sysconfig'
 )
 checksums_arm64=(
-	'sha256:5596f95dad42fbfe95520f467620a3a34fe32656f8b4b79b79fe2be6fb015866'
+	'sha256:121dc48ff07169745eba05af2466d2fdb554266d347ea5a7fcfd72a9175968b9'
 	'sha256:d1929d1c902ffd7b5774eb03b5e11243d910f28acacc601e7d1a045b18419ace'
 	'sha256:9a7da6daa92bddaf0fd2286cbbe2688291cb0bdc84fe3b9935fb2df84bdedea3'
 )

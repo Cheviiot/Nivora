@@ -1,7 +1,7 @@
 name='antigravity'
-version='2.41.2'
+version='2.42.0'
 release=1
-upstream_hub='2.41.2-6477684595884032'
+upstream_hub='2.42.0-6194469217894400'
 
 summary='Manage AI agents and projects with Google Antigravity'
 summary_ru='Работа с ИИ-агентами и проектами Google Antigravity'
@@ -48,10 +48,10 @@ sources=(
 	'local:///com.google.Antigravity.metainfo.xml?nivora=antigravity'
 )
 checksums=(
-	'sha256:bc92064975789aae9fed305cc466351fc94b77a037eab8d7fd87d1111d75dd8e'
+	'sha256:3d676365baf5620584ddd81e14f25b62d6886f8dd75305ec06d2827cbf8987b2'
 	'sha256:957ab13288c26cc4bca3de59e1b6402a2b5c00c776245e3b1a3d3ad25ed32885'
 	'sha256:473b6dc66930847fa137b44bdf675dfaca324467319acaac45b320892d79a64a'
-	'sha256:8ec9c51acc82c9746ba85f34850d1b1c5ba529cafd00c4671d4e8235f0f2bf2e'
+	'sha256:740462d913d22eb9eb8a45525ebae025b929da539be44ee51307968de2203eaa'
 	'sha256:a172c36f986e7396b1359563eee943b9fa4529a1e31f0eeca80d6f5a768cc611'
 	'sha256:b75b3b2cebf96f42157735de9eb013172742f7f7daad463f37737c4bd6131ca3'
 	'sha256:c6dafe87410cdf6ab0dfe59fc3c6602307b7ee2e4710d19470d40798355ee403'
@@ -67,10 +67,10 @@ sources_arm64=(
 	'local:///com.google.Antigravity.metainfo.xml?nivora=antigravity'
 )
 checksums_arm64=(
-	'sha256:6451ebb426dfc2abd3c6a840c1791e8af35eff35463c9322f2cf36e381ea0d31'
+	'sha256:0c1208bbbdaec55b5df080f0964d0ad9175d13e3d70def82fe4858d549d89175'
 	'sha256:957ab13288c26cc4bca3de59e1b6402a2b5c00c776245e3b1a3d3ad25ed32885'
 	'sha256:473b6dc66930847fa137b44bdf675dfaca324467319acaac45b320892d79a64a'
-	'sha256:8ec9c51acc82c9746ba85f34850d1b1c5ba529cafd00c4671d4e8235f0f2bf2e'
+	'sha256:740462d913d22eb9eb8a45525ebae025b929da539be44ee51307968de2203eaa'
 	'sha256:a172c36f986e7396b1359563eee943b9fa4529a1e31f0eeca80d6f5a768cc611'
 	'sha256:b75b3b2cebf96f42157735de9eb013172742f7f7daad463f37737c4bd6131ca3'
 	'sha256:c6dafe87410cdf6ab0dfe59fc3c6602307b7ee2e4710d19470d40798355ee403'
@@ -94,6 +94,11 @@ package() {
 	if [[ "${#roots[@]}" != 1 || ! -d "${roots[0]}" ]]; then
 		echo 'Expected one Antigravity payload directory in the archive' >&2
 		return 1
+	fi
+	# Recent upstream builds rename the Electron executable.
+	if [[ -f "${roots[0]}/antigravity-app" && ! -L "${roots[0]}/antigravity-app" &&
+		! -e "${roots[0]}/antigravity" && ! -L "${roots[0]}/antigravity" ]]; then
+		mv -- "${roots[0]}/antigravity-app" "${roots[0]}/antigravity" || return 1
 	fi
 	python3 "${srcdir}/validate-payload.py" "${roots[0]}" "${version}" "${ARCH}" || return 1
 

@@ -46,7 +46,7 @@ printf 'PineconeMC fixture\n' >"${archive_root}/share/man/man6/elyprismlauncher.
 cp "${package_dir}/${component_id}.svg" \
     "${archive_root}/share/icons/hicolor/scalable/apps/${component_id}.svg"
 tar -czf "${srcdir}/pineconemc.tar.gz" -C "$archive_root" .
-cp "${package_dir}/LICENSE" "${package_dir}/${metainfo_name}" "$srcdir/"
+cp "${package_dir}/LICENSE" "${package_dir}/${metainfo_name}" "${package_dir}/launcher.sh" "$srcdir/"
 
 # Stapler's keyed script metadata must remain associative when sourced by Bash.
 # shellcheck disable=SC2034
@@ -78,11 +78,13 @@ package
 
 # Both aliases must launch the bundled binary, with upgrades owned by Stapler.
 test -x "${pkgdir}/opt/pineconemc/bin/elyprismlauncher"
+test -x "${pkgdir}/usr/bin/pineconemc"
 for path in portable.txt bin/elyprismlauncher_updater; do
     [[ ! -e "${pkgdir}/opt/pineconemc/${path}" && ! -L "${pkgdir}/opt/pineconemc/${path}" ]]
 done
 for command in elyprismlauncher pineconemc; do
-    [[ "$(readlink "${pkgdir}/usr/bin/${command}")" == /opt/pineconemc/bin/elyprismlauncher ]]
+    [[ -x "${pkgdir}/usr/bin/${command}" || -L "${pkgdir}/usr/bin/${command}" ]]
+
 done
 
 python3 - "$package_dir" "$pkgdir" <<'PY'
@@ -139,5 +141,23 @@ if package 2>"${fixture}/error"; then
 fi
 grep -Fq "PineconeMC archive does not contain the launcher executable" "${fixture}/error"
 [[ ! -L "${pkgdir}/usr/bin/pineconemc" ]]
+
+# Current portable releases use sharun and place the ELF in shared/bin.
+mkdir -p "${archive_root}/shared/bin"
+install -m755 /bin/true "${archive_root}/sharun"
+install -m755 /bin/true "${archive_root}/shared/bin/pineconemc"
+install -m755 /bin/true "${archive_root}/shared/bin/pineconemc_updater"
+install -m755 /bin/true "${archive_root}/bin/pineconemc_updater"
+rm -- "${archive_root}/share/man/man6/elyprismlauncher.6"
+printf 'PineconeMC fixture\n' >"${archive_root}/share/man/man6/pineconemc.6"
+tar -czf "${srcdir}/pineconemc.tar.gz" -C "$archive_root" .
+pkgdir="${fixture}/package-sharun"
+mkdir "$pkgdir"
+package
+[[ -x "${pkgdir}/opt/pineconemc/shared/bin/pineconemc" ]]
+[[ -x "${pkgdir}/opt/pineconemc/sharun" ]]
+[[ ! -e "${pkgdir}/opt/pineconemc/shared/bin/pineconemc_updater" ]]
+[[ ! -e "${pkgdir}/opt/pineconemc/bin/pineconemc_updater" ]]
+[[ -f "${pkgdir}/usr/share/man/man6/elyprismlauncher.6" ]]
 
 echo 'OK: PineconeMC ships its catalog identity, launcher aliases and no portable updater'

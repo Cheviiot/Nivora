@@ -1,5 +1,5 @@
 name='opencode'
-version='2.5.1'
+version='2.6.4'
 release=1
 
 summary='Open source desktop AI agent for software development'
@@ -28,8 +28,8 @@ auto_reqprov_method='dirty'
 auto_req=1
 auto_prov=0
 
-# Electron loads these at runtime or starts them as subprocesses.
-deps=('libnotify' 'libXScrnSaver' 'libXtst' 'xdg-utils' 'libuuid' 'libsecret')
+# The native desktop uses system desktop integration and the browser engine.
+deps=('libnotify' 'libXScrnSaver' 'libXtst' 'xdg-utils' 'libuuid' 'libsecret' 'libvulkan1' 'mesa-dri-drivers')
 opt_deps=('libappindicator-gtk3' 'gnome-keyring' 'git')
 build_deps=('binutils')
 
@@ -40,7 +40,7 @@ sources=(
 	'local:///ai.opencode.desktop.metainfo.xml?nivora=opencode'
 )
 checksums=(
-	'sha256:9c0b7bb8da25c628a7dec41779d242b0fc330a6577238e29d382eb636324d3f2'
+	'sha256:a78c13757363e961c85a11ca5550fae7ded5f4aa62de9b7a8b9ec9a910b2c011'
 	'sha256:625f0f619133f89bbbb2abe37369613dfa1885eba1e50d02170deb62bb42cb6b'
 	'sha256:9eb56d05980830707c8b8222b18eb50c4550d67c5a37effb27936795fb724938'
 	'sha256:9a1bf1901fdaf853430d3015b33dc268f58c7303ddbae2e5aa67e8daedc7e16a'
@@ -53,7 +53,7 @@ sources_arm64=(
 	'local:///ai.opencode.desktop.metainfo.xml?nivora=opencode'
 )
 checksums_arm64=(
-	'sha256:280b17cafa959e11310a614dcf6c2eefd0e82c174fd0bebd212d22ec3d03076c'
+	'sha256:d2e7e55e8e39985de0b405662ef96ed9b7711270a8bd694ab4914425b9079dc6'
 	'sha256:625f0f619133f89bbbb2abe37369613dfa1885eba1e50d02170deb62bb42cb6b'
 	'sha256:9eb56d05980830707c8b8222b18eb50c4550d67c5a37effb27936795fb724938'
 	'sha256:9a1bf1901fdaf853430d3015b33dc268f58c7303ddbae2e5aa67e8daedc7e16a'
@@ -65,43 +65,46 @@ scripts=(
 )
 
 package() {
-	# Stapler runs the body of package() at shell top level.
+	# The current Linux release contains a native desktop binary and a separate CLI.
 	stage_opencode() {
 		local deb="$1" archive="$2" unpack_dir="$3"
-		local share="${unpack_dir}/usr/share" payload="${pkgdir}/opt/OpenCode"
+		local extracted="${unpack_dir}/payload" payload="${pkgdir}/opt/OpenCode"
+		local desktop
 
-		# Preserve the member suffix so tar can detect the compression.
-		ar p "${deb}" "${archive}" >"${unpack_dir}/${archive}" || return 1
-		tar -xf "${unpack_dir}/${archive}" -C "${unpack_dir}" || return 1
-		if [[ -L "${unpack_dir}/opt/OpenCode/chrome-sandbox" ||
-			! -f "${unpack_dir}/opt/OpenCode/chrome-sandbox" ]]; then
-			echo 'OpenCode DEB has no regular chrome-sandbox' >&2
-			return 1
-		fi
-		chmod 4755 "${unpack_dir}/opt/OpenCode/chrome-sandbox" || return 1
+		mkdir "${extracted}" || return 1
+		ar p "${deb}" "${archive}" >"${unpack_dir}/payload.tar" || return 1
+		tar -xf "${unpack_dir}/payload.tar" -C "${extracted}" || return 1
+		rm -- "${unpack_dir}/payload.tar" || return 1
 
-		install -dm755 "${pkgdir}/opt" "${pkgdir}/usr/bin" || return 1
-		mv -T "${unpack_dir}/opt/OpenCode" "${payload}" || return 1
-		test -x "${payload}/ai.opencode" || return 1
-		test -x "${payload}/resources/opencode-cli" || return 1
+		for binary in "${extracted}/usr/bin/opencode" "${extracted}/usr/share/opencode/opencode-cli"; do
+			if [[ ! -f "${binary}" || -L "${binary}" || ! -x "${binary}" ]]; then
+				echo "OpenCode DEB has no regular executable: ${binary}" >&2
+				return 1
+			fi
+		done
+		install -Dm755 "${extracted}/usr/bin/opencode" "${payload}/ai.opencode" || return 1
+		install -Dm755 "${extracted}/usr/share/opencode/opencode-cli" \
+			"${payload}/resources/opencode-cli" || return 1
+		install -Dm644 "${extracted}/usr/share/opencode/opencode-cli.version" \
+			"${payload}/resources/opencode-cli.version" || return 1
+		install -dm755 "${pkgdir}/usr/bin" "${pkgdir}/usr/share/icons" || return 1
 		ln -sfn /opt/OpenCode/ai.opencode "${pkgdir}/usr/bin/opencode-desktop" || return 1
 
-		# Only glibc addons can load on p11. The musl variants add a spurious libc.so dependency.
-		find "${payload}" -type f \
-			\( -name '*.musl.node' -o -path '*-musl/*.node' \) -delete || return 1
-
-		install -Dm644 "${share}/applications/ai.opencode.desktop.desktop" \
+		desktop="${extracted}/usr/share/applications/ai.opencode.desktop.desktop"
+		grep -Fxq '[Desktop Entry]' "${desktop}" || return 1
+		sed -i -E \
+			-e '/^\[Desktop Entry\]$/,/^\[/{ /^[[:blank:]]*Exec[[:blank:]]*=/d; }' \
+			-e '/^\[Desktop Entry\]$/a Exec=/usr/bin/opencode-desktop %U' \
+			"${desktop}" || return 1
+		install -Dm644 "${desktop}" \
 			"${pkgdir}/usr/share/applications/ai.opencode.desktop.desktop" || return 1
-		install -dm755 "${pkgdir}/usr/share/icons" || return 1
-		mv "${share}/icons/hicolor" "${pkgdir}/usr/share/icons/" || return 1
+		cp -a "${extracted}/usr/share/icons/hicolor" "${pkgdir}/usr/share/icons/" || return 1
 		install -Dm644 "${srcdir}/ai.opencode.desktop.png" \
 			"${pkgdir}/usr/share/icons/hicolor/128x128/apps/ai.opencode.desktop.png" || return 1
 		install -Dm644 "${srcdir}/ai.opencode.desktop.metainfo.xml" \
 			"${pkgdir}/usr/share/metainfo/ai.opencode.desktop.metainfo.xml" || return 1
-
 		install-license "${srcdir}/LICENSE" 'opencode/LICENSE.nivora' || return 1
-		install-license "${payload}/LICENSE.electron.txt" 'opencode/LICENSE.electron.txt' || return 1
-		install-license "${payload}/LICENSES.chromium.html" 'opencode/LICENSES.chromium.html'
+		install-license "${extracted}/usr/share/doc/opencode/LICENSE" 'opencode/LICENSE'
 	}
 
 	package_opencode() {
@@ -112,7 +115,6 @@ package() {
 			echo 'Expected exactly one data.tar member in the OpenCode DEB' >&2
 			return 1
 		fi
-
 		unpack_dir="$(mktemp -d "${srcdir}/opencode-unpack.XXXXXX")" || return 1
 		stage_opencode "${deb}" "${archive}" "${unpack_dir}" || status=$?
 		rm -r -- "${unpack_dir}" || return 1
@@ -127,7 +129,7 @@ files() {
 	files-find-license
 	files-find \
 		"/opt/OpenCode/**/*" \
-		"/usr/share/icons/hicolor/*/apps/ai.opencode.png" \
+		"/usr/share/icons/hicolor/*/apps/opencode.png" \
 		"/usr/share/icons/hicolor/*/apps/ai.opencode.desktop.png" \
 		"/usr/share/metainfo/ai.opencode.desktop.metainfo.xml"
 }

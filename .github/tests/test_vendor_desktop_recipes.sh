@@ -41,6 +41,10 @@ DESKTOP
     if [[ "$package" == balena-etcher ]]; then
         local pixmaps="${test_dir}/upstream/usr/share/pixmaps"
         mkdir -p "$pixmaps"
+        rm -- "${app}/${deb_name}"
+        touch "${app}/etcher"
+        chmod 755 "${app}/etcher"
+        ln -s /missing/ci/path "${app}/balena-etcher"
         touch "${pixmaps}/balena-etcher.png" "${app}/resources/etcher-util"
         printf '[Desktop Entry]\nStartupWMClass=VendorClass\nName=balenaEtcher\n' >"$desktop"
         printf '[Desktop Entry]\nStartupWMClass=balenaEtcher\nName=balenaEtcher\n' >"${test_dir}/expected"

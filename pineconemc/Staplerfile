@@ -1,6 +1,6 @@
 name='pineconemc'
-version='11.1.2'
-release=6
+version='12.0.0'
+release=1
 
 summary='Minecraft launcher based on Prism Launcher'
 summary_ru='Лаунчер Minecraft на основе Prism Launcher'
@@ -33,22 +33,26 @@ deps=('ca-certificates' 'xdg-utils')
 
 sources=(
 	"https://github.com/ElyPrismLauncher/Launcher/releases/download/${version}/PineconeMC-Linux-Qt6-Portable-${version}.tar.gz?~archive=false&~name=pineconemc.tar.gz"
+	'local:///launcher.sh'
 	'local:///LICENSE?nivora=pineconemc'
 	'local:///io.github.elyprismlauncher.ElyPrismLauncher.metainfo.xml?nivora=pineconemc'
 )
 checksums=(
-	'sha256:72ebc0b4409527ddd1924c599f7b1d9e7e2c5bcae82c4e964b4b96884512bfde'
+	'sha256:625cee0f6581b222211d5b36e35c5083dfd2aa752d6ef6268668a22b5046edb5'
+	'sha256:8d5bd25a3944a91ed5fbf54e3edf08e322f12f632f71ea37325c7536553a2a19'
 	'sha256:e9741bcf631e9fe2a1b9c244e3bed9f07bebff6e7320b86a9152533ee941af7e'
 	'sha256:8141cb3544152ef285bbf0c334b3a55c66a18b7ccd1d3230178d665947907722'
 )
 
 sources_arm64=(
 	"https://github.com/ElyPrismLauncher/Launcher/releases/download/${version}/PineconeMC-Linux-aarch64-Qt6-Portable-${version}.tar.gz?~archive=false&~name=pineconemc.tar.gz"
+	'local:///launcher.sh'
 	'local:///LICENSE?nivora=pineconemc'
 	'local:///io.github.elyprismlauncher.ElyPrismLauncher.metainfo.xml?nivora=pineconemc'
 )
 checksums_arm64=(
-	'sha256:e09470029dd1dc40dfdd84dfec0fab41b0ab755f2529cb0f370333065d9cd462'
+	'sha256:7305657454ed3fd4de6a4bfc874bf152f82d61f38d5fa9dbeecc0a2e67299aa5'
+	'sha256:8d5bd25a3944a91ed5fbf54e3edf08e322f12f632f71ea37325c7536553a2a19'
 	'sha256:e9741bcf631e9fe2a1b9c244e3bed9f07bebff6e7320b86a9152533ee941af7e'
 	'sha256:8141cb3544152ef285bbf0c334b3a55c66a18b7ccd1d3230178d665947907722'
 )
@@ -62,31 +66,39 @@ package() {
 	package_pineconemc() {
 		local payload="${pkgdir}/opt/pineconemc"
 		local system_share="${pkgdir}/usr/share"
-		local launcher=/opt/pineconemc/bin/elyprismlauncher
+		local launcher man
 		local desktop="${pkgdir}/usr/share/applications/io.github.elyprismlauncher.ElyPrismLauncher.desktop"
 		local metadata='io.github.elyprismlauncher.ElyPrismLauncher.metainfo.xml'
 		local mime='io.github.elyprismlauncher.ElyPrismLauncher.xml'
 
 		install -dm755 "${payload}" "${pkgdir}/usr/bin" "${system_share}/icons" || return 1
 		tar --no-same-owner --no-same-permissions -xzf "${srcdir}/pineconemc.tar.gz" -C "${payload}" || return 1
-		if [[ ! -f "${pkgdir}${launcher}" || ! -s "${pkgdir}${launcher}" || -L "${pkgdir}${launcher}" ]]; then
+		# New releases use a sharun bundle with the real binary in shared/bin.
+		if [[ -f "${payload}/shared/bin/pineconemc" && -x "${payload}/sharun" ]]; then
+			launcher="${payload}/shared/bin/pineconemc"
+		else
+			launcher="${payload}/bin/elyprismlauncher"
+		fi
+		if [[ ! -f "${launcher}" || ! -s "${launcher}" || -L "${launcher}" ]]; then
 			echo 'PineconeMC archive does not contain the launcher executable' >&2
 			return 1
 		fi
 
-		# Let PineconeMC keep user data outside /opt and leave updates to Stapler.
-		rm -f "${payload}/portable.txt" "${payload}/bin/elyprismlauncher_updater" || return 1
-		chmod 755 "${pkgdir}${launcher}" || return 1
-		ln -sfn "${launcher}" "${pkgdir}/usr/bin/elyprismlauncher" || return 1
-		ln -sfn "${launcher}" "${pkgdir}/usr/bin/pineconemc" || return 1
+		# Keep user data outside /opt and let Stapler manage updates.
+		rm -f "${payload}/portable.txt" "${payload}/bin/elyprismlauncher_updater" \
+			"${payload}/bin/pineconemc_updater" "${payload}/shared/bin/pineconemc_updater" || return 1
+		chmod 755 "${launcher}" || return 1
+		install -Dm755 "${srcdir}/launcher.sh" "${pkgdir}/usr/bin/pineconemc" || return 1
+		ln -sfn pineconemc "${pkgdir}/usr/bin/elyprismlauncher" || return 1
 
 		install -Dm644 "${payload}/share/applications/${desktop##*/}" "${desktop}" || return 1
 		sed -i 's/^Categories=.*/Categories=Game;/' "${desktop}" || return 1
 		cp -a "${payload}/share/icons/." "${system_share}/icons/" || return 1
 		install -Dm644 "${payload}/share/mime/packages/${mime}" \
 			"${system_share}/mime/packages/${mime}" || return 1
-		install -Dm644 "${payload}/share/man/man6/elyprismlauncher.6" \
-			"${system_share}/man/man6/elyprismlauncher.6" || return 1
+		man="${payload}/share/man/man6/elyprismlauncher.6"
+		[[ -f "${man}" ]] || man="${payload}/share/man/man6/pineconemc.6"
+		install -Dm644 "${man}" "${system_share}/man/man6/elyprismlauncher.6" || return 1
 
 		# The upstream archive still contains the Prism Launcher catalog entry.
 		rm -f "${payload}/share/metainfo/${metadata}" || return 1

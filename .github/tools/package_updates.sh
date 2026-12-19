@@ -449,28 +449,6 @@ published_linux_release() {
     esac
 }
 
-latest_darling() {
-    local version release
-    # The releases list can omit previews. Resolve the public Git tag and check
-    # the exact release for both the binaries and the corresponding sources.
-    version="$(
-        GIT_TERMINAL_PROMPT=0 timeout 60s git ls-remote --tags --refs \
-            'https://github.com/Cheviiot/Nivora.git' 'refs/tags/darling-ci-*' |
-            sed -nE 's@^[[:xdigit:]]+[[:space:]]+refs/tags/darling-ci-([0-9]+[.][0-9]+[.][0-9]{8}([.][0-9]+)?)$@\1@p' |
-            sort -V | tail -n 1
-    )" || return
-    [[ -n "$version" ]] || return 1
-    release="$(github_json "https://api.github.com/repos/Cheviiot/Nivora/releases/tags/darling-ci-${version}")" ||
-        return
-    jq -e --arg tag "darling-ci-${version}" '
-        .tag_name == $tag and .draft == false and .prerelease == true
-        and ([.assets[] | select(.state == "uploaded") | .name]
-            | contains(["darling-debs.zip", "darling-source.tar.xz"]))
-    ' <<<"$release" >/dev/null || return
-    published_linux_release darling "$version" \
-        "https://github.com/Cheviiot/Nivora/releases/download/darling-ci-${version}/darling-debs.zip"
-}
-
 latest_telegram() {
     local version
     # The separate td.telegram.org mirror can lag behind the official asset.
@@ -486,9 +464,7 @@ latest_version() {
     balena-etcher) github_latest_release balena-io/etcher ;;
     chatgpt) latest_chatgpt ;;
     claude) latest_claude_desktop ;;
-    darling) latest_darling ;;
     happ) github_latest_release Happ-proxy/happ-desktop ;;
-    netbird) github_latest_release netbirdio/netbird ;;
     opencode) github_latest_release anomalyco/opencode ;;
     parsec) latest_parsec ;;
     pineconemc) github_latest_release ElyPrismLauncher/Launcher ;;

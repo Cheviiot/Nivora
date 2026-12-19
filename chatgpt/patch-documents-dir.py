@@ -15,7 +15,7 @@ from pathlib import Path
 # and the folder picker. Remote hosts use the separate upstream path resolver.
 EFFECTIVE_SETTING = re.compile(
     rb"getEffective\((?P<key>[\w$]+)\)\{return this\.get\((?P=key)\)\?\?"
-    rb"(?P<default>\(0,[\w$]+\.[\w$]+\)\((?P=key)\)\.default)\}"
+    rb"(?P<default>(?:\(0,[\w$]+\.[\w$]+\)|[\w$]+\.[\w$]+)\((?P=key)\)\.default)\}"
 )
 
 

@@ -165,10 +165,10 @@ class PackageLifecycleTests(unittest.TestCase):
                 .replace("/usr/local/lib/nivora/alt_apt_network.sh", str(root / "bin/apt.sh")),
                 encoding="utf-8",
             )
-            config_paths = {"netbird": "etc/sysconfig/netbird", "tailscale": "etc/default/tailscaled"}
+            config_paths = {"tailscale": "etc/default/tailscaled"}
             config_path = str(root / config_paths[package]) if package in config_paths else "-"
             if previous_config_flags is None:
-                previous_config_flags = "17" if package == "netbird" else "0"
+                previous_config_flags = "0"
             environment = os.environ | {
                 "PATH": f"{root}/bin:{os.environ['PATH']}",
                 "BASH_ENV": "/dev/null",
@@ -249,7 +249,7 @@ class PackageLifecycleTests(unittest.TestCase):
                     self.assertIn("changed persistent state", result.stderr)
 
     def test_service_settings_survive_install_or_upgrade_and_removal(self):
-        for package in ("tailscale", "netbird"):
+        for package in ("tailscale",):
             for scenario in ("fresh", "upgrade"):
                 for config_remove in ("rpmsave", "keep"):
                     with self.subTest(package=package, scenario=scenario, removal=config_remove):
@@ -257,7 +257,7 @@ class PackageLifecycleTests(unittest.TestCase):
                         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_upgrade_detects_overwritten_config(self):
-        for package in ("tailscale", "netbird"):
+        for package in ("tailscale",):
             with self.subTest(package=package):
                 result, transactions = self.run_scenario("upgrade", package=package, config_mutate_stage="install")
                 self.assertNotEqual(result.returncode, 0)

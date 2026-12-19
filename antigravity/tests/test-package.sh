@@ -72,6 +72,8 @@ if scenario == "wrong-product-name":
     manifest["productName"] = "OtherApplication"
 if scenario == "missing-product-name":
     del manifest["productName"]
+if scenario == "renamed-executable":
+    manifest["desktopName"] = "antigravity-app.desktop"
 if scenario == "wrong-desktop-name":
     manifest["desktopName"] = "other.desktop"
 
@@ -112,6 +114,8 @@ files = {
     "resources/app.asar": (asar, 0o644),
     "resources/app-update.yml": (b"provider: generic\n", 0o644),
 }
+if scenario == "renamed-executable":
+    files["antigravity-app"] = files.pop("antigravity")
 if scenario == "wrong-sandbox-machine":
     sandbox_elf = bytearray(elf)
     struct.pack_into("<H", sandbox_elf, 18, 183 if machine == 62 else 62)
@@ -289,6 +293,8 @@ reject_payload() {
         exit 1
     fi
 }
+
+stage renamed-executable amd64 >"${temp_dir}/renamed-executable.log" 2>&1
 
 for scenario in wrong-hub wrong-version wrong-name wrong-product-name missing-product-name \
     wrong-desktop-name missing-main wrong-machine wrong-sandbox-machine \

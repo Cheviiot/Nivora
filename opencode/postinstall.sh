@@ -10,28 +10,6 @@ optional_refresh() {
     fi
 }
 
-root_protected() {
-    local attributes permissions
-    attributes="$(stat -c '%u:%g:%a' -- "$1")" || return 1
-    permissions="${attributes##*:}"
-    [[ "$attributes" == 0:0:* ]] && (( (8#$permissions & 8#22) == 0 ))
-}
-
-sandbox=/opt/OpenCode/chrome-sandbox
-application_dir="${sandbox%/*}"
-for directory in "${application_dir%/*}" "$application_dir"; do
-    if [[ -L "$directory" || ! -d "$directory" ]] || ! root_protected "$directory"; then
-        echo "Ошибка: небезопасный каталог Electron sandbox: ${directory}" >&2
-        exit 1
-    fi
-done
-if [[ -L "$sandbox" || ! -f "$sandbox" ]] || ! root_protected "$sandbox"; then
-    echo "Ошибка: Electron sandbox должен быть обычным файлом root:root в защищённом каталоге: ${sandbox}" >&2
-    exit 1
-fi
-# Keep a deterministic fallback for desktop users without user namespaces.
-chmod 4755 -- "$sandbox"
-
 if command -v update-desktop-database >/dev/null 2>&1; then
     optional_refresh "desktop-базу" update-desktop-database -q /usr/share/applications
 fi

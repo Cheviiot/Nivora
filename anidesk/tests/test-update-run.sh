@@ -14,6 +14,8 @@ cp "$repo_root/anidesk/"{Staplerfile,LICENSE} "$repo/anidesk/"
 export PATH="$fixture/bin:$PATH"
 export ANIDESK_TEST_RECIPE="$repo/anidesk/Staplerfile"
 export ANIDESK_TEST_BACKUP="$fixture/Staplerfile.before"
+# The fixture must remain older than the candidate as the real recipe advances.
+sed -i -E "s/^version=.*/version='0.0.1-beta.7'/; s/^debian_version=.*/debian_version='0.0.1.beta.7'/" "$ANIDESK_TEST_RECIPE"
 cp "$ANIDESK_TEST_RECIPE" "$ANIDESK_TEST_BACKUP"
 
 cat >"$fixture/bin/stplr-spec" <<'PY'

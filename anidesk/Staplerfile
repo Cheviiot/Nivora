@@ -1,7 +1,7 @@
 name='anidesk'
-version='0.0.1-beta.7'
-release=16
-debian_version='0.0.1.beta.7'
+version='0.0.1-beta.8'
+release=1
+debian_version='0.0.1.beta.8'
 
 summary='Unofficial desktop client for Anixart'
 summary_ru='Неофициальный настольный клиент Anixart'
@@ -43,12 +43,12 @@ sources=(
 	'local:///patch-endpoint-setting.py'
 )
 checksums=(
-	'sha256:70fc1207824757f7ddab63f9e210f31bb907ea43dee3d2827fe79c3ef00252b6'
+	'sha256:a0c565f9521fca9b70071c32aa10d946a2c9e6c878e1d7f8e6c3a8d9f3e1da12'
 	'sha256:6d7791424bd7db712b121f7e66206289b1d31eb2a8ea998d9aeced2c7075dfe8'
 	'sha256:f58b9f720bd63ff49053f949dd3f0a738afc2aa2cee57fedbd2b73440c123721'
 	'sha256:892e6b268f44a850a102cc6367fec45853fe3556840d44a6106f08487553e6c4'
 	'sha256:55919822fdba837e19f9010e00c6e4aa9f4d1a3e6826a8049d13cfaa942bf239'
-	'sha256:4dd92006a84d8e3350a8d4e3dd8904842ef77cc27a527000ecaedd99ae4b492f'
+	'sha256:ad60bf7095b34f0071c19e821b2d6f136847e40d0688782db624837920e6763f'
 )
 
 scripts=(

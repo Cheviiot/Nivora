@@ -7,7 +7,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[2]
-PACKAGES = {"opencode": "OpenCode", "yandex-music": "YandexMusic"}
+PACKAGES = {"yandex-music": "YandexMusic"}
 
 
 class ElectronSandboxInstallTest(unittest.TestCase):

@@ -1,0 +1,35 @@
+#!/bin/bash
+set -euo pipefail
+
+[[ "$#" -eq 1 && "$1" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]] || {
+    echo 'usage: opencode/.stapler/update-run <stable-version>' >&2
+    exit 2
+}
+new_version="$1"
+package_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+repo_root="$(cd "${package_dir}/.." && pwd)"
+recipe="${package_dir}/Staplerfile"
+stplr_spec_command="${STPLR_SPEC_COMMAND:-stplr-spec}"
+
+PACKAGE_UPDATES_LIB_ONLY=1
+# shellcheck source=.github/tools/package_updates.sh
+source "${repo_root}/.github/tools/package_updates.sh"
+
+original_checksum="$(sha256sum "$recipe")"
+current="$("$stplr_spec_command" get-field --path "$recipe" version)"
+[[ "$current" != "$new_version" ]] || exit 0
+version_is_newer "$new_version" "$current" || die "refusing OpenCode downgrade from ${current} to ${new_version}"
+
+STPLR_SPEC_COMMAND="$stplr_spec_command" "${repo_root}/.github/tools/check_source_availability.sh" \
+    opencode "$new_version" >/dev/null
+
+staged="$(mktemp "${package_dir}/.Staplerfile.update.XXXXXX")"
+trap 'rm -f -- "$staged"' EXIT
+cp -p -- "$recipe" "$staged"
+"$stplr_spec_command" set-field --path "$staged" version "$new_version"
+"$stplr_spec_command" set-field --path "$staged" release 1
+sed -i -E "s/^version=[\"']?([0-9.]+)[\"']?$/version='\\1'/" "$staged"
+grep -Fxq "version='${new_version}'" "$staged"
+"$stplr_spec_command" update-checksums --path "$staged"
+[[ "$(sha256sum "$recipe")" == "$original_checksum" ]] || die 'OpenCode recipe changed during update'
+mv -f -- "$staged" "$recipe"

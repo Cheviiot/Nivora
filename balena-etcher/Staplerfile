@@ -1,6 +1,6 @@
 name='balena-etcher'
-version='2.1.9'
-release=7
+version='2.1.12'
+release=1
 
 summary='Write OS images to USB drives and SD cards'
 summary_ru='Запись образов систем на USB-накопители и SD-карты'
@@ -41,7 +41,7 @@ sources=(
 	'local:///balena-etcher.metainfo.xml?nivora=balena-etcher'
 )
 checksums=(
-	'sha256:7e0d0e0986e5d0f3d9c03a4c0004f9891235150e0da99fa0bc332d8c03f1a4c0'
+	'sha256:1210dd4c708746e1760575f0c65cfa600bc435a759471165eda8c36e308b4629'
 	'sha256:39445b459f86621683f9731fb6a7d070819dc379840e8ef52f62bb1c68942291'
 	'sha256:3fecd7734f1aa2cf6ffddb2a47963c1556fe8cdf9cb7288803da1377f4908e49'
 )
@@ -73,6 +73,14 @@ package() {
 		install -dm755 "${pkgdir}/usr/lib" "${pkgdir}/usr/bin" || return 1
 		mv -T "${extracted}/usr/lib/balena-etcher" "${app_dir}" || return 1
 		chmod 4755 "${app_dir}/chrome-sandbox" || return 1
+		# New releases name the executable etcher. Normalize the public alias
+		# before chmod so a missing vendor symlink cannot target the host.
+		if [[ -f "${app_dir}/etcher" && ! -L "${app_dir}/etcher" ]]; then
+			ln -sfn etcher "${app_dir}/balena-etcher" || return 1
+		elif [[ ! -f "${app_dir}/balena-etcher" || -L "${app_dir}/balena-etcher" ]]; then
+			echo 'balenaEtcher DEB has no regular executable' >&2
+			return 1
+		fi
 		chmod 755 "${app_dir}/balena-etcher" "${app_dir}/resources/etcher-util" || return 1
 		# Upstream's balenaEtcher symlink points to its CI workspace.
 		ln -sfn balena-etcher "${app_dir}/balenaEtcher" || return 1

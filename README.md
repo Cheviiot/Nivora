@@ -14,7 +14,7 @@
 </p>
 
 <!-- package-count -->
-<p align="center"><strong>14 приложений</strong> &nbsp;·&nbsp; 4 категории</p>
+<p align="center"><strong>12 приложений</strong> &nbsp;·&nbsp; 4 категории</p>
 
 ## Каталог
 
@@ -36,7 +36,7 @@
       <h3><a href="antigravity/README.md"><img src="antigravity/com.google.Antigravity.png" width="64" height="64" alt=""><br>Google Antigravity App</a></h3>
       <p>ИИ-агенты Google для параллельной работы над задачами.</p>
       <!-- package-meta:antigravity -->
-      <p><sub>Версия <code>2.41.2</code> · <code>amd64</code> <code>arm64</code></sub></p>
+      <p><sub>Версия <code>2.42.0</code> · <code>amd64</code> <code>arm64</code></sub></p>
       <!-- /package-meta:antigravity -->
       <p><a href="antigravity/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://antigravity.google/download/">Сайт</a></p>
     </td>
@@ -45,7 +45,7 @@
       <h3><a href="chatgpt/README.md"><img src="chatgpt/com.openai.chatgpt.png" width="64" height="64" alt=""><br>ChatGPT</a></h3>
       <p>Чат, файлы, проекты и Codex в настольном приложении OpenAI.</p>
       <!-- package-meta:chatgpt -->
-      <p><sub>Версия <code>26.1204.51411</code> · <code>amd64</code> <code>arm64</code></sub></p>
+      <p><sub>Версия <code>26.1215.41732</code> · <code>amd64</code> <code>arm64</code></sub></p>
       <!-- /package-meta:chatgpt -->
       <p><a href="chatgpt/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://learn.chatgpt.com/docs/app">Сайт</a></p>
     </td>
@@ -65,7 +65,7 @@
       <h3><a href="opencode/README.md"><img src="opencode/ai.opencode.desktop.png" width="64" height="64" alt=""><br>OpenCode</a></h3>
       <p>Открытый ИИ-агент для разработки. Выбирайте провайдера моделей и ведите несколько сессий над проектом.</p>
       <!-- package-meta:opencode -->
-      <p><sub>Версия <code>2.5.1</code> · <code>amd64</code> <code>arm64</code></sub></p>
+      <p><sub>Версия <code>2.6.4</code> · <code>amd64</code> <code>arm64</code></sub></p>
       <!-- /package-meta:opencode -->
       <p><a href="opencode/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://opencode.ai">Сайт</a></p>
     </td>
@@ -96,16 +96,7 @@
     </td>
   </tr>
   <tr>
-    <td width="50%" valign="top">
-      <!-- package-card:netbird -->
-      <h3><a href="netbird/README.md"><img src=".github/assets/netbird.svg" width="64" height="64" alt=""><br>NetBird</a></h3>
-      <p>Частная сеть WireGuard для устройств и серверов. Клиент командной строки с системной службой.</p>
-      <!-- package-meta:netbird -->
-      <p><sub>Версия <code>0.85.2</code> · <code>amd64</code> <code>arm64</code></sub></p>
-      <!-- /package-meta:netbird -->
-      <p><a href="netbird/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://netbird.io">Сайт</a></p>
-    </td>
-    <td width="50%" valign="top">
+    <td colspan="2" valign="top">
       <!-- package-card:telegram -->
       <h3><a href="telegram/README.md"><img src="telegram/org.telegram.desktop.png" width="64" height="64" alt=""><br>Telegram Desktop</a></h3>
       <p>Чаты, группы, каналы и файлы на компьютере.</p>
@@ -126,7 +117,7 @@
       <h3><a href="anidesk/README.md"><img src="anidesk/anidesk.png" width="64" height="64" alt=""><br>AniDesk</a></h3>
       <p>Клиент Anixart от сообщества. Открытый код, видеоплеер и улучшение видео через Anime4K.</p>
       <!-- package-meta:anidesk -->
-      <p><sub>Версия <code>0.0.1-beta.7</code> · <code>amd64</code></sub></p>
+      <p><sub>Версия <code>0.0.1-beta.8</code> · <code>amd64</code></sub></p>
       <!-- /package-meta:anidesk -->
       <p><a href="anidesk/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://github.com/theDesConnet/AniDesk">Сайт</a></p>
     </td>
@@ -146,7 +137,7 @@
       <h3><a href="pineconemc/README.md"><img src="pineconemc/io.github.elyprismlauncher.ElyPrismLauncher.svg" width="64" height="64" alt=""><br>Pinecone&#8203;MC</a></h3>
       <p>Лаунчер Minecraft на основе Prism Launcher. Управляйте сборками, модами и модпаками, входите через Ely.by.</p>
       <!-- package-meta:pineconemc -->
-      <p><sub>Версия <code>11.1.2</code> · <code>amd64</code> <code>arm64</code></sub></p>
+      <p><sub>Версия <code>12.0.0</code> · <code>amd64</code> <code>arm64</code></sub></p>
       <!-- /package-meta:pineconemc -->
       <p><a href="pineconemc/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://elyprismlauncher.github.io/">Сайт</a></p>
     </td>
@@ -166,23 +157,14 @@
 
 <table width="100%">
   <tr>
-    <td width="50%" valign="top">
+    <td colspan="2" valign="top">
       <!-- package-card:balena-etcher -->
       <h3><a href="balena-etcher/README.md"><img src="balena-etcher/balena-etcher.png" width="64" height="64" alt=""><br>balena&#8203;Etcher</a></h3>
       <p>Запись образов на USB и SD-карты с проверкой.</p>
       <!-- package-meta:balena-etcher -->
-      <p><sub>Версия <code>2.1.9</code> · <code>amd64</code></sub></p>
+      <p><sub>Версия <code>2.1.12</code> · <code>amd64</code></sub></p>
       <!-- /package-meta:balena-etcher -->
       <p><a href="balena-etcher/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://etcher.balena.io/">Сайт</a></p>
-    </td>
-    <td width="50%" valign="top">
-      <!-- package-card:darling -->
-      <h3><a href="darling/README.md"><img src=".github/assets/darling.png" width="64" height="64" alt=""><br>Darling</a></h3>
-      <p>Запуск совместимых приложений macOS и открытие образов DMG в Linux.</p>
-      <!-- package-meta:darling -->
-      <p><sub>Версия <code>0.1.20261202</code> · <code>amd64</code></sub></p>
-      <!-- /package-meta:darling -->
-      <p><a href="darling/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://www.darlinghq.org/">Сайт</a></p>
     </td>
   </tr>
 </table>

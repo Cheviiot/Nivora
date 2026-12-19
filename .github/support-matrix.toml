@@ -14,13 +14,13 @@ main_repository = "https://altlinux.space/stapler/stplr.git"
 alt_p11 = "registry.altlinux.org/p11/base@sha256:8024e8175572804b1b6bcfde76d464d7e12bbd09583af067e8b1386ff6b123e9"
 
 [expectations]
-package_count = 14
+package_count = 12
 target_count = 1
-logical_runtime_cells = 22
-declared_supported_runtime_cells = 22
-verified_runtime_cells = 14
-blocking_ci_build_cells_full_common_change = 14
-advisory_main_build_cells_full_common_change = 14
+logical_runtime_cells = 19
+declared_supported_runtime_cells = 19
+verified_runtime_cells = 12
+blocking_ci_build_cells_full_common_change = 12
+advisory_main_build_cells_full_common_change = 12
 
 [tiers]
 verified = "build, package metadata, install, safe smoke and remove all run as required gates in a disposable ALT p11 container"
@@ -133,22 +133,6 @@ required_paths = [
 setuid_path = "/usr/lib/claude-desktop/chrome-sandbox"
 
 [[packages]]
-id = "darling"
-architectures = ["amd64"]
-smoke_path = "/usr/bin/darling"
-support = [
-  { targets = ["alt-p11"], architectures = ["amd64"], tier = "verified", caveats = ["graphical-session-not-gated"] },
-]
-
-[packages.lifecycle]
-state_path = "/home/nivora-test/.darling/nivora-lifecycle-state"
-required_paths = [
-  "/usr/bin/darlingserver",
-  "/usr/libexec/darling/usr/bin/uname",
-]
-setuid_path = "/usr/bin/darling"
-
-[[packages]]
 id = "happ"
 architectures = ["amd64", "arm64"]
 smoke_path = "/usr/bin/happ"
@@ -162,22 +146,6 @@ state_path = "/home/nivora-test/.config/happ/nivora-lifecycle-state"
 required_paths = [
   "/usr/share/applications/Happ.desktop",
   "/usr/lib/systemd/system/happd.service",
-]
-
-[[packages]]
-id = "netbird"
-architectures = ["amd64", "arm64"]
-smoke_path = "/usr/bin/netbird"
-support = [
-  { targets = ["alt-p11"], architectures = ["amd64"], tier = "verified", caveats = ["network-control-plane-out-of-scope"] },
-  { targets = ["alt-p11"], architectures = ["arm64"], tier = "partial", caveats = ["arm64-not-gated", "network-control-plane-out-of-scope"] },
-]
-
-[packages.lifecycle]
-state_path = "/var/lib/netbird/nivora-lifecycle-state"
-config_path = "/etc/sysconfig/netbird"
-required_paths = [
-  "/usr/lib/systemd/system/netbird.service",
 ]
 
 [[packages]]
@@ -195,7 +163,6 @@ required_paths = [
   "/usr/share/applications/ai.opencode.desktop.desktop",
   "/usr/share/icons/hicolor/128x128/apps/ai.opencode.png",
 ]
-setuid_path = "/opt/OpenCode/chrome-sandbox"
 
 [[packages]]
 id = "parsec"

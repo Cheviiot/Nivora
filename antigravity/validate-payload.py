@@ -81,7 +81,7 @@ def validate(payload: Path, expected_version: str, architecture: str) -> None:
             raise ValueError("upstream application name changed")
         if manifest.get("productName") != "Antigravity":
             raise ValueError("upstream profile/protocol identity changed")
-        if manifest.get("desktopName", "antigravity.desktop") != "antigravity.desktop":
+        if manifest.get("desktopName", "antigravity.desktop") not in {"antigravity.desktop", "antigravity-app.desktop"}:
             raise ValueError("upstream desktop identity changed")
         main = manifest.get("main")
         if not isinstance(main, str) or not main:

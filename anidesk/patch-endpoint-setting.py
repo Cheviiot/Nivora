@@ -9,8 +9,8 @@ from pathlib import Path
 
 PATCHES = {
     "public/build/bundle.js": (
-        b"onChangeCallback:(e,t)=>{x.set(t),set(o,!0),baseSettings.restartRequired=!0}",
-        b"onChangeCallback:(e,t)=>{get(n)!==t&&(x.set(t),set(o,!0),"
+        b"onChangeCallback:(e,t)=>{s.set(t),set(o,!0),baseSettings.restartRequired=!0}",
+        b"onChangeCallback:(e,t)=>{get$1(n)!==t&&(s.set(t),set(o,!0),"
         b"baseSettings.restartRequired=!0,queueMicrotask(()=>location.reload()))}",
     ),
     "src/app/settings-pages/SettingsApp.svelte": (

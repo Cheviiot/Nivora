@@ -130,6 +130,11 @@ run_update_phases() {
         ANTIGRAVITY_EXPECTED_FINGERPRINT="$source_fingerprint" \
             STPLR_SPEC_COMMAND="$stplr_spec_command" \
             "${worktree}/antigravity/.stapler/update-run" "$planned_latest" || return
+    elif [[ "$package" == opencode ]]; then
+        # Use the detected version directly instead of asking update-package
+        # to perform another network-dependent release check.
+        STPLR_SPEC_COMMAND="$stplr_spec_command" \
+            "${worktree}/opencode/.stapler/update-run" "$planned_latest" || return
     elif is_mutable_source_package "$package" &&
         [[ "$planned_current" == "$planned_latest" ]]; then
         "$stplr_spec_command" update-checksums \

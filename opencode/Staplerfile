@@ -1,6 +1,6 @@
 name='opencode'
 version='2.6.4'
-release=1
+release=2
 
 summary='Open source desktop AI agent for software development'
 summary_ru='Открытый настольный ИИ-агент для разработки'

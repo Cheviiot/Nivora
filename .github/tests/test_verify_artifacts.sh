@@ -5,9 +5,9 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 fixture="$(mktemp -d)"
 trap 'rm -r -- "$fixture"' EXIT
 install -d "$fixture/repo/.github/tools" "$fixture/repo/demo" \
-    "$fixture/repo/tailscale" "$fixture/repo/demo-service" "$fixture/bin"
+    "$fixture/repo/tailscale" "$fixture/repo/demo-service" "$fixture/repo/opencode" "$fixture/bin"
 cp "$repo_root/.github/tools/"{verify_artifacts.sh,package_catalog.py} "$fixture/repo/.github/tools/"
-for package in demo tailscale demo-service; do
+for package in demo tailscale demo-service opencode; do
     touch "$fixture/repo/$package/Staplerfile" "$fixture/repo/$package/$package.rpm"
 done
 cat >"$fixture/repo/.github/support-matrix.toml" <<'EOF'
@@ -25,6 +25,11 @@ lifecycle = { state_path = "/var/lib/tailscale/state", config_path = "/etc/defau
 id = "demo-service"
 smoke_path = "/usr/bin/demo-service"
 lifecycle = { state_path = "/var/lib/demo-service/state", config_path = "/etc/sysconfig/demo-service", required_paths = ["/usr/bin/demo-service"] }
+
+[[packages]]
+id = "opencode"
+smoke_path = "/usr/bin/opencode"
+lifecycle = { state_path = "/var/lib/opencode/state", required_paths = ["/usr/bin/opencode"] }
 EOF
 
 cat >"$fixture/bin/stplr-spec" <<'EOF'
@@ -64,6 +69,10 @@ case "$*" in
     printf '100644\t%s\t%s\t/opt/Demo App/resources/app file\n' \
         "${TEST_FILE_OWNER:-root}" "${TEST_FILE_GROUP:-root}"
     printf '%s\troot\troot\t/usr/bin/demo\n' "${TEST_BINARY_MODE:-100755}"
+    ;;
+*'--requires'*)
+    [[ "${TEST_REQUIRES_FAILURE:-0}" != 1 ]] || exit 42
+    printf '%s\n' "${TEST_REQUIRES:-libc.so.6()(64bit)}"
     ;;
 *) echo "unexpected RPM query: $*" >&2; exit 1 ;;
 esac
@@ -140,5 +149,12 @@ export TEST_APPSTREAM_MARKER="$fixture/appstream-called"
 verify
 [[ -f "$TEST_APPSTREAM_MARKER" ]]
 TEST_APPSTREAM_FAILURE=1 expect_failure 'native AppStream or desktop payload gate failure'
+
+# The native OpenCode desktop does not use Electron's private ffmpeg library.
+TEST_PACKAGE=opencode verify
+TEST_PACKAGE=opencode TEST_REQUIRES='libffmpeg.so()(64bit)' \
+    expect_failure 'unavailable Electron ffmpeg dependency'
+grep -Fq 'native desktop must not require libffmpeg.so' "$fixture/output"
+TEST_PACKAGE=opencode TEST_REQUIRES_FAILURE=1 expect_failure 'RPM requires query failure'
 
 echo 'OK: RPM metadata validates query status, ownership, modes, unit scopes, config flags and desktop integration'

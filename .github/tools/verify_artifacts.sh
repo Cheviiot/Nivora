@@ -174,6 +174,14 @@ for package in "${packages[@]}"; do
         }
     fi
 
+    if [[ "$package" == 'opencode' ]]; then
+        rpm_requires="$(rpm -qp --requires "$artifact")"
+        if grep -Eq '^libffmpeg[.]so([()]|$)' <<<"$rpm_requires"; then
+            echo "${package}: native desktop must not require libffmpeg.so" >&2
+            exit 1
+        fi
+    fi
+
     if [[ "$package" == 'chatgpt' ]]; then
         command -v bsdtar >/dev/null 2>&1 || {
             echo "${package}: для проверки AppArmor требуется bsdtar" >&2

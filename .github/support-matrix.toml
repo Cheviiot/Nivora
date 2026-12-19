@@ -161,7 +161,10 @@ support = [
 state_path = "/home/nivora-test/.config/opencode/nivora-lifecycle-state"
 required_paths = [
   "/usr/share/applications/ai.opencode.desktop.desktop",
-  "/usr/share/icons/hicolor/128x128/apps/ai.opencode.png",
+  "/usr/share/icons/hicolor/128x128/apps/ai.opencode.desktop.png",
+  "/opt/OpenCode/ai.opencode",
+  "/opt/OpenCode/resources/opencode-cli",
+  "/opt/OpenCode/resources/opencode-cli.version",
 ]
 
 [[packages]]

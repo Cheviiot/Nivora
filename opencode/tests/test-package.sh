@@ -43,6 +43,18 @@ package
 grep -Fxq 'Exec=/usr/bin/opencode-desktop %U' \
     "${pkgdir}/usr/share/applications/ai.opencode.desktop.desktop"
 [[ ! -e "${pkgdir}/opt/OpenCode/chrome-sandbox" ]]
+python3 - "${package_dir}/../.github/support-matrix.toml" "$pkgdir" <<'PY'
+from pathlib import Path
+import sys
+import tomllib
+
+with open(sys.argv[1], "rb") as stream:
+    packages = tomllib.load(stream)["packages"]
+entry = next(package for package in packages if package["id"] == "opencode")
+for path in entry["lifecycle"]["required_paths"]:
+    if not (Path(sys.argv[2]) / path.lstrip("/")).exists():
+        raise SystemExit(f"OpenCode lifecycle path missing from package: {path}")
+PY
 
 rm -- "${upstream}/usr/bin/opencode"
 tar -cJf "${fixture}/data.tar.xz" -C "$upstream" .

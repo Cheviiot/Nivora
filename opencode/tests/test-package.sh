@@ -39,7 +39,8 @@ install-license() {
 package
 [[ -x "${pkgdir}/opt/OpenCode/ai.opencode" ]]
 [[ -x "${pkgdir}/opt/OpenCode/resources/opencode-cli" ]]
-[[ "$(readlink "${pkgdir}/usr/bin/opencode-desktop")" == /opt/OpenCode/ai.opencode ]]
+[[ "$(readlink "${pkgdir}/usr/bin/opencode-desktop")" == ../../opt/OpenCode/ai.opencode ]]
+[[ "$(readlink -f "${pkgdir}/usr/bin/opencode-desktop")" == "${pkgdir}/opt/OpenCode/ai.opencode" ]]
 grep -Fxq 'Exec=/usr/bin/opencode-desktop %U' \
     "${pkgdir}/usr/share/applications/ai.opencode.desktop.desktop"
 [[ ! -e "${pkgdir}/opt/OpenCode/chrome-sandbox" ]]

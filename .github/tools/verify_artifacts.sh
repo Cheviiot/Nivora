@@ -180,6 +180,14 @@ for package in "${packages[@]}"; do
             echo "${package}: native desktop must not require libffmpeg.so" >&2
             exit 1
         fi
+        opencode_command_target="$(
+            rpm -qp --dump "$artifact" |
+                awk '$1 == "/usr/bin/opencode-desktop" {print $11}'
+        )"
+        [[ "$opencode_command_target" == '../../opt/OpenCode/ai.opencode' ]] || {
+            echo "${package}: command link must resolve inside the staged package" >&2
+            exit 1
+        }
     fi
 
     if [[ "$package" == 'chatgpt' ]]; then

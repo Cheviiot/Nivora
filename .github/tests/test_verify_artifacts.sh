@@ -74,6 +74,10 @@ case "$*" in
     [[ "${TEST_REQUIRES_FAILURE:-0}" != 1 ]] || exit 42
     printf '%s\n' "${TEST_REQUIRES:-libc.so.6()(64bit)}"
     ;;
+*'--dump'*)
+    printf '/usr/bin/opencode-desktop 0 0 0 0 0 0 0 0 0 %s\n' \
+        "${TEST_OPENCODE_TARGET:-../../opt/OpenCode/ai.opencode}"
+    ;;
 *) echo "unexpected RPM query: $*" >&2; exit 1 ;;
 esac
 EOF
@@ -156,5 +160,8 @@ TEST_PACKAGE=opencode TEST_REQUIRES='libffmpeg.so()(64bit)' \
     expect_failure 'unavailable Electron ffmpeg dependency'
 grep -Fq 'native desktop must not require libffmpeg.so' "$fixture/output"
 TEST_PACKAGE=opencode TEST_REQUIRES_FAILURE=1 expect_failure 'RPM requires query failure'
+TEST_PACKAGE=opencode TEST_OPENCODE_TARGET=/opt/OpenCode/ai.opencode \
+    expect_failure 'absolute OpenCode link can reach the installed old binary'
+grep -Fq 'command link must resolve inside the staged package' "$fixture/output"
 
 echo 'OK: RPM metadata validates query status, ownership, modes, unit scopes, config flags and desktop integration'

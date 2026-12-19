@@ -1,6 +1,6 @@
 name='opencode'
 version='2.6.4'
-release=2
+release=3
 
 summary='Open source desktop AI agent for software development'
 summary_ru='Открытый настольный ИИ-агент для разработки'
@@ -88,7 +88,8 @@ package() {
 		install -Dm644 "${extracted}/usr/share/opencode/opencode-cli.version" \
 			"${payload}/resources/opencode-cli.version" || return 1
 		install -dm755 "${pkgdir}/usr/bin" "${pkgdir}/usr/share/icons" || return 1
-		ln -sfn /opt/OpenCode/ai.opencode "${pkgdir}/usr/bin/opencode-desktop" || return 1
+		# A relative link keeps Stapler's dependency scanner inside the build tree.
+		ln -sfn ../../opt/OpenCode/ai.opencode "${pkgdir}/usr/bin/opencode-desktop" || return 1
 
 		desktop="${extracted}/usr/share/applications/ai.opencode.desktop.desktop"
 		grep -Fxq '[Desktop Entry]' "${desktop}" || return 1

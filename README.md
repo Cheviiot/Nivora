@@ -36,7 +36,7 @@
       <h3><a href="antigravity/README.md"><img src="antigravity/com.google.Antigravity.png" width="64" height="64" alt=""><br>Google Antigravity App</a></h3>
       <p>ИИ-агенты Google для параллельной работы над задачами.</p>
       <!-- package-meta:antigravity -->
-      <p><sub>Версия <code>2.42.0</code> · <code>amd64</code> <code>arm64</code></sub></p>
+      <p><sub>Версия <code>2.43.0</code> · <code>amd64</code> <code>arm64</code></sub></p>
       <!-- /package-meta:antigravity -->
       <p><a href="antigravity/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://antigravity.google/download/">Сайт</a></p>
     </td>
@@ -56,7 +56,7 @@
       <h3><a href="claude/README.md"><img src="claude/com.anthropic.Claude.png" width="64" height="64" alt=""><br>Claude</a></h3>
       <p>Чат, Cowork и Claude Code. <a href="claude/README.md#cowork">Требования Cowork</a>.</p>
       <!-- package-meta:claude -->
-      <p><sub>Версия <code>19.39161.7</code> · <code>amd64</code> <code>arm64</code></sub></p>
+      <p><sub>Версия <code>19.56994.1</code> · <code>amd64</code> <code>arm64</code></sub></p>
       <!-- /package-meta:claude -->
       <p><a href="claude/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://code.claude.com/docs/en/desktop-linux">Сайт</a></p>
     </td>

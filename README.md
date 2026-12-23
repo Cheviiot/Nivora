@@ -45,7 +45,7 @@
       <h3><a href="chatgpt/README.md"><img src="chatgpt/com.openai.chatgpt.png" width="64" height="64" alt=""><br>ChatGPT</a></h3>
       <p>Чат, файлы, проекты и Codex в настольном приложении OpenAI.</p>
       <!-- package-meta:chatgpt -->
-      <p><sub>Версия <code>26.1218.42203</code> · <code>amd64</code> <code>arm64</code></sub></p>
+      <p><sub>Версия <code>26.1218.51550</code> · <code>amd64</code> <code>arm64</code></sub></p>
       <!-- /package-meta:chatgpt -->
       <p><a href="chatgpt/README.md#установка"><strong>Установить&nbsp;→</strong></a> · <a href="https://learn.chatgpt.com/docs/app">Сайт</a></p>
     </td>
